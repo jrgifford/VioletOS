@@ -194,13 +194,24 @@ class ControlHandler(BaseHTTPRequestHandler):
 
     def handle_control(self):
         try:
-            self.respond(200, self.dispatch())
+            # Consume even an unused POST body (e.g. stop). HTTPConnection can
+            # send headers and body separately; closing early breaks that send.
+            body = {}
+            if self.command == "POST":
+                length = int(self.headers.get("Content-Length", "0"))
+                if not 0 <= length <= 1024:
+                    raise RequestError(400, "expected a JSON input body of up to 1024 bytes")
+                if length:
+                    body = json.loads(self.rfile.read(length))
+                    if not isinstance(body, dict):
+                        raise RequestError(400, "expected a JSON object")
+            self.respond(200, self.dispatch(body))
         except RequestError as exc:
             self.respond(exc.status, {"ok": False, "error": str(exc)})
         except ValueError:
             self.respond(400, {"ok": False, "error": "invalid request"})
 
-    def dispatch(self):
+    def dispatch(self, body):
         session = self.server.session
         url = urlsplit(self.path)
         route = (self.command, url.path)
@@ -227,12 +238,6 @@ class ControlHandler(BaseHTTPRequestHandler):
             return {"ok": True, "format": "png", "source": "ram", "width": WIDTH, "height": HEIGHT,
                     "imageBase64": base64.b64encode(png).decode("ascii")}
         if url.path == "/v1/input/tap":
-            length = int(self.headers.get("Content-Length", "0"))
-            if not 0 < length <= 1024:
-                raise RequestError(400, "expected a JSON input body of up to 1024 bytes")
-            body = json.loads(self.rfile.read(length))
-            if not isinstance(body, dict):
-                raise RequestError(400, "expected a JSON object")
             return session.tap(body)
         session.stopping = True
         return {"ok": True, "state": "stopping"}

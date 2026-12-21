@@ -1,8 +1,10 @@
 #!/usr/bin/env python3
 """Exercise the headless control socket against guest wire fixtures, without QEMU."""
+import http.client
 import json
 import os
 from pathlib import Path
+import socket
 import struct
 from types import SimpleNamespace
 import tempfile
@@ -78,7 +80,18 @@ class HeadlessTests(unittest.TestCase):
                     _, log = json_request(sock, "GET", "/v1/logs?source=runtime&tail=1")
                     self.assertEqual(log["lines"], ["settings: ready"])
                     self.assertEqual(json_request(sock, "POST", "/v1/reboot", {})[0], 404)
-                    self.assertEqual(json_request(sock, "POST", "/v1/stop", {})[1]["state"], "stopping")
+                    # A client can send the POST headers before sending the body.
+                    with socket.socket(socket.AF_UNIX) as conn:
+                        conn.settimeout(0.15)
+                        conn.connect(str(sock))
+                        conn.sendall(b"POST /v1/stop HTTP/1.1\r\nHost: localhost\r\nContent-Length: 2\r\n\r\n")
+                        with self.assertRaises(TimeoutError):
+                            conn.recv(1)
+                        conn.settimeout(2)
+                        conn.sendall(b"{}")
+                        with http.client.HTTPResponse(conn) as response:
+                            response.begin()
+                            self.assertEqual(json.load(response)["state"], "stopping")
                     self.assertTrue(server.session.stopping)
                 finally:
                     server.shutdown()
