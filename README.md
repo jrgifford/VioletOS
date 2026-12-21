@@ -11,6 +11,10 @@ The look is dark layered paper with cream icons pressed into it ([paper.rs](apps
 
 **Rust is the preferred language for new VioletOS code**, including services, drivers and application logic.
 
+## Run it headlessly (Linux or macOS)
+
+For coding agents and shell scripts, use the [standalone emulator CLI](docs/headless-emulator.md) to boot AArch64 VioletOS, wait for Home, take screenshots, send taps, and read logs. It does not need the Mac app, SDL, or a display server.
+
 ## Run it on the Mac
 
 | Command | What you get |

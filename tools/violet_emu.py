@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Build VioletOS emulator apps/OS images and drive Violet Agent's emulator control socket.
+"""Build, run and control the VioletOS emulator.
 
 Commands:
     python3 tools/violet_emu.py build-app <name> [--arch aarch64] [--workspace DIR]
     python3 tools/violet_emu.py build-os [--out build/sel4/qemu-aarch64] [--initfs-only] [--skip LIST] [--skip-setup]
-    python3 tools/violet_emu.py ctl [--support-dir DIR | --profile NAME] <subcommand> ...
+    python3 tools/violet_emu.py headless [--image DIR]
+    python3 tools/violet_emu.py ctl [--socket PATH | --support-dir DIR | --profile NAME] <subcommand> ...
 """
 from __future__ import annotations
 
@@ -13,6 +14,7 @@ import base64
 import glob
 import http.client
 import json
+import math
 import os
 from pathlib import Path
 import shutil
@@ -487,6 +489,25 @@ def _ctl_json(
     return parsed
 
 
+def wait_for_app(sock_path, auth_token, app, timeout):
+    if not math.isfinite(timeout) or timeout <= 0:
+        raise SystemExit("wait --timeout must be a positive finite number of seconds")
+    deadline = time.monotonic() + timeout
+    status = {}
+    while (remaining := deadline - time.monotonic()) > 0:
+        try:
+            status = _ctl_json(sock_path, "GET", "/v1/status", timeout=min(remaining, 2), auth_token=auth_token)
+        except TimeoutError:
+            continue
+        shm = status.get("shm") or {}
+        if (status.get("running") and shm.get("fgApp") == app
+                and shm.get("mode") == ("home" if app == "home" else "app")
+                and (status.get("backend") != "headless" or status.get("frameSeq") is not None)):
+            return status
+        time.sleep(min(0.1, max(0, deadline - time.monotonic())))
+    raise SystemExit(f"timed out waiting for {app!r}; last status: {json.dumps(status)}")
+
+
 def cmd_ctl(args: argparse.Namespace) -> int:
     sock_path, auth_token = _resolve_control_target(args)
     sub = args.ctl_cmd
@@ -496,6 +517,9 @@ def cmd_ctl(args: argparse.Namespace) -> int:
         return 0
     if sub == "status":
         print(json.dumps(_ctl_json(sock_path, "GET", "/v1/status", auth_token=auth_token), indent=2))
+        return 0
+    if sub == "wait":
+        print(json.dumps(wait_for_app(sock_path, auth_token, args.app, args.timeout), indent=2))
         return 0
     if sub == "start":
         payload = {"accel": args.accel} if args.accel else {}
@@ -846,7 +870,11 @@ def build_parser() -> argparse.ArgumentParser:
     p_os.add_argument("--skip", default="", help="Comma-separated VIOLET_OPEN_SKIP list")
     p_os.add_argument("--skip-setup", action="store_true", help="Skip make setup / musl check")
 
-    p_ctl = sp.add_parser("ctl", help="Control a running Violet Agent emulator over its Unix socket")
+    p_headless = sp.add_parser("headless", help="Boot AArch64 QEMU with a private control socket and no window")
+    p_headless.add_argument("--image", type=Path, default=ROOT / "build/sel4/qemu-aarch64",
+                            help="Image directory (default: build/sel4/qemu-aarch64)")
+
+    p_ctl = sp.add_parser("ctl", help="Control a headless or Violet Agent emulator over its Unix socket")
     p_ctl.add_argument("--support-dir", help="Explicit Violet Agent support directory")
     p_ctl.add_argument("--profile", help="Violet Agent profile name (e.g. DevPreview, Dev)")
     p_ctl.add_argument("--socket", help="Explicit path to control.sock")
@@ -855,6 +883,9 @@ def build_parser() -> argparse.ArgumentParser:
     csp = p_ctl.add_subparsers(dest="ctl_cmd", required=True)
     csp.add_parser("capabilities")
     csp.add_parser("status")
+    c_wait = csp.add_parser("wait", help="Wait for the named foreground app (default: home)")
+    c_wait.add_argument("--app", default="home")
+    c_wait.add_argument("--timeout", type=float, default=90, help="Deadline in seconds (default: 90)")
     c_start = csp.add_parser("start")
     c_start.add_argument("--accel", choices=("auto", "hvf", "tcg"), help="Override emulator accelerator policy")
     csp.add_parser("stop")
@@ -985,10 +1016,21 @@ def main(argv: list[str] | None = None) -> int:
         return _run_build_app_in_subproc_if_env_needed(args)
     if args.command == "build-os":
         return cmd_build_os(args)
+    if args.command == "headless":
+        import emulator_headless
+        try:
+            return emulator_headless.serve(args.image)
+        except KeyboardInterrupt:
+            return 130
+        except OSError as exc:
+            raise SystemExit(f"headless emulator: {exc}") from exc
     if args.command == "ctl":
         if args.ctl_cmd == "screenshot" and not args.json and not args.out:
             raise SystemExit("ctl screenshot requires OUT.png unless --json is passed")
-        return cmd_ctl(args)
+        try:
+            return cmd_ctl(args)
+        except OSError as exc:
+            raise SystemExit(f"emulator control: {exc}") from exc
     raise SystemExit(2)
 
 

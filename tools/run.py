@@ -127,11 +127,15 @@ def resolve_accel(emulator_binary, arch, accel=None):
     return "tcg", reason
 
 
-def machine(image=None, watchdog=False, scenario=0, disk=None, catalogs=(None,None),peer=None,arch=None,accel=None):
+def machine(image=None, watchdog=False, scenario=0, disk=None, catalogs=(None,None),peer=None,arch=None,accel=None, *, isolated=False):
     arch = arch_of(arch)
     # The default is the directory as it was at import (tests rely on that).
     image = IMAGES[arch] if image is None else image
+    if isolated and peer is not None:
+        raise ValueError("an isolated guest cannot use a host network peer")
     network="guestport" if peer is not None else "wifi"
+    # Keep a virtual NIC for the guest, but give its hub no host uplink.
+    netdev = "hubport,id=wifi,hubid=0" if isolated else "user,id=wifi,restrict=on"
     emulator, boot = boot_devices(Path(image), arch)
     chosen_accel, _ = resolve_accel(emulator[0], arch, accel=accel)
     if chosen_accel == "hvf" and len(emulator) >= 5 and emulator[3] == "-cpu":
@@ -139,10 +143,10 @@ def machine(image=None, watchdog=False, scenario=0, disk=None, catalogs=(None,No
         emulator[4] = "host"
     # The cores the image's kernel is built for, exactly: its boot core waits
     # for every one (qemu64.json "cores"; the 32-bit image has one unless VIOLET_CORES says).
-    cores = os.environ.get("VIOLET_CORES") or (str(json.loads((Path(image)/"qemu64.json").read_text()).get("cores", 1)) if arch == "aarch64" else "1")
+    cores = (None if isolated else os.environ.get("VIOLET_CORES")) or (str(json.loads((Path(image)/"qemu64.json").read_text()).get("cores", 1)) if arch == "aarch64" else "1")
     cmd = emulator + ["-accel", chosen_accel, "-m", "1G", "-smp", cores, "-display", "none",
            "-monitor", "none", "-global","virtio-mmio.force-legacy=false",
-           "-netdev","user,id=wifi,restrict=on","-device",
+           "-netdev",netdev,"-device",
            f"virtio-net-device,netdev={network},bus=virtio-mmio-bus.8,mac=52:54:00:56:00:01", "-no-reboot"]
     cmd+=["-object","rng-random,id=entropy,filename=/dev/urandom","-device","virtio-rng-device,rng=entropy,bus=virtio-mmio-bus.16"]
     if peer is not None:
@@ -166,7 +170,7 @@ def machine(image=None, watchdog=False, scenario=0, disk=None, catalogs=(None,No
         # the disk, never in it, in a page only Storage is given. A stand-in for a
         # hardware key. VIOLET_ROOT_KEY names another blob.
         import root_key
-        blob = os.environ.get("VIOLET_ROOT_KEY") or root_key.ensure(str(disk) + ".rootkey")
+        blob = (None if isolated else os.environ.get("VIOLET_ROOT_KEY")) or root_key.ensure(str(disk) + ".rootkey")
         cmd += ["-device", f"loader,file={str(blob).replace(',', ',,')},addr={root_key.ADDRESS},force-raw=on"]
     cmd += boot
     # Verified boot: the bootloader model's stored rollback floor (tools/ota_boot.py), for the loader.
@@ -177,7 +181,7 @@ def machine(image=None, watchdog=False, scenario=0, disk=None, catalogs=(None,No
     initfs=image/"initfs.cpio"
     if initfs.exists():
         cmd+=["-device",f"loader,file={str(initfs).replace(',', ',,')},addr=0x4a000000,force-raw=on"]
-    inbox=os.environ.get("VIOLET_INBOX")
+    inbox=None if isolated else os.environ.get("VIOLET_INBOX")
     if inbox:
         from package_format import inspect
         source=Path(inbox).resolve()
