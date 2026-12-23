@@ -220,6 +220,20 @@ Every image flashed, all to `boot_b` with `moto-flash` (sparse, saved data kept)
 
 The boot history now tells which loader got how far: the AArch64 loader records 21, 22 and 23 for the 32-bit loader's 1-3 (the supervisor and Storage add 4-6 in both), and a handoff it refuses as 40 + the check that failed (60 + it when the device tree was not in x0), so a 32-bit boot after a failed 64-bit one reports it as `previous_boot_stage`. USB request 0x59 (`moto-debug`: `word_bits`, `entry_el`, `last_fault`, `boot_disk`) says which architecture answered. `make moto64` builds with `targets/moto-g-pure/build64.py --probe-stage N` for the fast-boot-flag probes (1 C entered, 2 handoff checked, 3 history opened, 4 before the kernel). `python3 targets/moto-g-pure/test_boot.py --arch aarch64` (after `make moto` and `make qemu-image`, about 10 s) boots the same loader and supervisor on QEMU's AArch64 kernel with as many cores as the handset image is built for (one by default; QEMU's own image has four, so the script builds a QEMU kernel for the handset's count once, in `build/sel4/qemu-aarch64-1core`), entered at EL2 away from its link address, and checks the entry level, the four supervisor stages, Home on the scanout and Radio's memory IPC through the kernel extension.
 
+### Building an image that fits (December 22, 2026)
+
+The full 64-bit image no longer fits this phone's limits: the Open Runtime built for speed is over its package window, the catalog with every service is over the catalog limit, and the compressed apps image is over the 16 MiB the boot image has before the storage marker. Until the layout grows, this builds one that fits:
+
+```sh
+VIOLET_NO_BLUETOOTH=1 VIOLET_OPEN_OPT=z VIOLET_OPEN_NO_PYTHON=1 VIOLET_OPEN_SKIP=bitchat,hypernova make moto
+```
+
+- `VIOLET_NO_BLUETOOTH=1` leaves the Bluetooth service out of the catalog. The Supervisor accepts the catalog without it, nobody maps Radio's HCI pages, and the Open Runtime answers its apps that Bluetooth is off. It is refused with `VIOLET_RELEASE=1`.
+- `VIOLET_OPEN_OPT=z` builds the Open Runtime for size instead of speed.
+- `VIOLET_OPEN_NO_PYTHON=1` and `VIOLET_OPEN_SKIP` leave the bundled Python and the named apps out of the apps image ([tools/build_initfs.py](../../tools/build_initfs.py)).
+
+Sizes of that build: catalog 1,486,276 bytes of 1,507,328; apps image 14,458,427 bytes compressed; `boot.img` 20,844,032 bytes. It was installed and started on an XT2163DL on December 22, 2026.
+
 ### Suspend to RAM
 
 Bring-up, off by default: [services/power/README.md](../../services/power/README.md#suspend-to-ram-the-handset) has what the secure monitor offers (PSCI 1.0 with `CPU_SUSPEND` and `SYSTEM_SUSPEND`, the SPM's firmware loaded by LK), how the factory kernel suspends, what VioletOS does ([suspend.rs](suspend.rs), the kernel's power operations) and what the phone showed: once the SPM's firmware is started as the factory kernel does at boot (`power spm-start`), a one-core image's sleeps come back; on the eight-core image the other cores park (`CPU_OFF`) but do not come back from `CPU_ON` (they stay ON_PENDING), so no eight-core sleep comes back yet and none is made automatically.

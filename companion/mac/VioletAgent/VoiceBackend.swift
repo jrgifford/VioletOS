@@ -120,6 +120,7 @@ struct ModelChoice: Identifiable, Equatable {
 enum AgentBackendKind: String, Codable, CaseIterable, Identifiable {
     case local
     case codex
+    case antigravity
     case bro
 
     var id: String { rawValue }
@@ -127,6 +128,7 @@ enum AgentBackendKind: String, Codable, CaseIterable, Identifiable {
         switch self {
         case .local: return "Violet (Local Inkling)"
         case .codex: return "ChatGPT"
+        case .antigravity: return "Google Antigravity"
         case .bro: return "Bro (Pixel Voice)"
         }
     }
@@ -135,6 +137,7 @@ enum AgentBackendKind: String, Codable, CaseIterable, Identifiable {
         switch raw {
         case "local", "rose": return .local
         case "codex": return .codex
+        case "antigravity", "agy": return .antigravity
         case "bro": return .bro
         default: return nil
         }
@@ -143,7 +146,7 @@ enum AgentBackendKind: String, Codable, CaseIterable, Identifiable {
     /// Returns the backends exposed in UI pickers given Bro pair-token availability. Bro stays listed while it is
     /// the choice, so a pairing that went missing never looks like another choice.
     static func availableCases(hasBroPairToken: Bool = BroAgent.hasPairToken(), chosen: AgentBackendKind? = nil) -> [AgentBackendKind] {
-        hasBroPairToken || chosen == .bro ? [.local, .codex, .bro] : [.local, .codex]
+        hasBroPairToken || chosen == .bro ? [.local, .codex, .antigravity, .bro] : [.local, .codex, .antigravity]
     }
 
     /// Whether it can be switched to now: Bro needs this Mac's pair token.
@@ -159,6 +162,7 @@ enum AgentModelChoices {
     static func liveChoices(
         backendKind: AgentBackendKind,
         signedIn: Bool,
+        antigravitySignedIn: Bool = false,
         hasBroPairToken: Bool = BroAgent.hasPairToken()
     ) -> [ModelChoice] {
         var choices = [
@@ -173,6 +177,12 @@ enum AgentModelChoices {
                 name: "ChatGPT",
                 line: signedIn ? "Answers on your ChatGPT plan." : "Sign in to use ChatGPT.",
                 selected: backendKind == .codex
+            ),
+            ModelChoice(
+                id: "antigravity",
+                name: "Antigravity",
+                line: antigravitySignedIn ? "Answers on your Google Antigravity account." : "Sign in to use Google Antigravity.",
+                selected: backendKind == .antigravity
             ),
         ]
         if hasBroPairToken || backendKind == .bro {

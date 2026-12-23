@@ -8,6 +8,7 @@ Runs the local MLX audio pipeline (Silero VAD, Nemotron/Parakeet ASR, Smart-Turn
 Phonon TTS), manages voice identity, transcripts, and journal, and routes turns to:
   - Local Inkling 2 Mini on NanoServer (--local-only --nano-port PORT)
   - ChatGPT through Codex CLI (--assistant codex)
+  - Google Antigravity through Antigravity CLI (--assistant antigravity)
 
 Communicates with Violet Agent over length-prefixed stdin/stdout frames (frames.py).
 """
@@ -118,6 +119,8 @@ def startup_failure(exc: Exception, *, local_only: bool, assistant: str) -> str:
         return "Violet Agent could not find Node.js on this Mac. Install the latest Violet Agent, then try again."
     if local_only or isinstance(exc, FileNotFoundError):  # some other missing file is not the login's fault either
         return f"Local Inkling voice startup failed: {type(exc).__name__}. See voice.log."
+    if assistant == "antigravity":
+        return f"startup failed: {type(exc).__name__}; check Google Antigravity sign-in (`agy login`)"
     msg = f"startup failed: {type(exc).__name__}; check Codex ChatGPT login"
     return msg + (" and Terra Fast availability" if assistant != "codex" else "")
 
@@ -159,7 +162,7 @@ class VoiceServer:
 
         self.profile = profile
         self.assistant = assistant or ("local" if local_only else "codex")
-        if self.assistant not in ("local", "hybrid", "codex") or (local_only and self.assistant != "local"):
+        if self.assistant not in ("local", "hybrid", "codex", "antigravity") or (local_only and self.assistant != "local"):
             raise ValueError("Invalid assistant selection")
         self.local_only = self.assistant == "local"
         self.nano_port = nano_port
@@ -199,9 +202,9 @@ class VoiceServer:
         self._chat_route = None
 
     def set_chat_model(self, model, effort=None, seq=None) -> None:
-        """The owner's ChatGPT model and level. Each turn takes the choice in force when it is accepted.
+        """The owner's cloud model and level. Each turn takes the choice in force when it is accepted.
         An unusable choice clears it: turns are then refused, never sent on an earlier one."""
-        if self.assistant != "codex":
+        if self.assistant not in ("codex", "antigravity"):
             return
         valid = isinstance(model, str) and 0 < len(model) <= 200 and (effort is None or isinstance(effort, str))
         route = {"model": model, "effort": effort} if valid else None
@@ -263,8 +266,9 @@ class VoiceServer:
         from violet_voice.local_inkling import InklingUnavailable, LocalInklingChat
 
         try:
-            if self.assistant != "codex" and not self.nano_port:
+            if self.assistant not in ("codex", "antigravity") and not self.nano_port:
                 raise InklingUnavailable("No local model server was configured")
+            from violet_voice.codex_client import CodexClient
             from violet_voice.conductor import LocalInklingConductor, VioletConductor
             from violet_voice.listener import Listener
             from violet_voice.runtime import Runtime
@@ -296,13 +300,16 @@ class VoiceServer:
                     self.bus.emit("warning", message="Journal storage is unavailable; background journal is disabled.")
 
             conductor_cls = LocalInklingConductor if self.local_only else VioletConductor
+            conductor_kwargs = dict(identity=self.identity, life=life)
+            if self.assistant == "antigravity":
+                conductor_kwargs["client_factory"] = lambda on_event: CodexClient(on_event, provider="antigravity")
+                conductor_kwargs["model"] = "gemini-4-hydrogen"
             conductor = conductor_cls(
                 self.phone,
                 self.bus,
                 self.speaker,
                 self.transcripts,
-                identity=self.identity,
-                life=life,
+                **conductor_kwargs,
             )
             conductor.bridge = self.bridge
             conductor.assistant = self.assistant
@@ -326,7 +333,7 @@ class VoiceServer:
                 res, _ = conductor._conversation_tool(name, args)
                 return res
 
-            if self.assistant != "codex":
+            if self.assistant not in ("codex", "antigravity"):
                 conductor.local = LocalInklingChat(
                     system=conductor.local_system,
                     port=self.nano_port,
@@ -467,7 +474,7 @@ def main() -> int:
     ap.add_argument("--no-phone-control", action="store_true", help="Withhold phone_task and look_at_screen")
     ap.add_argument("--emulator-tools", action="store_true", help="Expose emulator_capability tool whenever the Preview emulator is available")
     ap.add_argument("--local-only", action="store_true", help="Use local Inkling 2 Mini for every turn (no Codex CLI)")
-    ap.add_argument("--assistant", choices=("local", "hybrid", "codex"), help="Explicit provider for every typed and voice turn")
+    ap.add_argument("--assistant", choices=("local", "hybrid", "codex", "antigravity"), help="Explicit provider for every typed and voice turn")
     ap.add_argument("--conversation-context-required", action="store_true", help="Wait for the host's active chat context before accepting turns")
     ap.add_argument("--account-since", type=float, help="When the signed-in ChatGPT account took over from another one, "
                     "for a journal that has not recorded an account yet")
@@ -480,7 +487,7 @@ def main() -> int:
     a = ap.parse_args()
 
     local_only = a.local_only or os.environ.get("VIOLET_LOCAL_ONLY", "0") == "1"
-    if a.assistant in ("codex", "hybrid") and local_only:
+    if a.assistant in ("codex", "hybrid", "antigravity") and local_only:
         ap.error("Cloud access conflicts with local-only mode")
     if a.assistant is not None:
         local_only = a.assistant == "local"

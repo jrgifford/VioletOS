@@ -234,7 +234,7 @@ impl App {
             touch: None,
             pressed: None,
             presses: violet::faceplate::parts::Presses::default(),
-            keyboard: Keyboard::default(),
+            keyboard: Keyboard::default().without_emoji(),
             held_back: None,
             closing: false,
         };
@@ -277,7 +277,7 @@ impl App {
         if self.closing && !self.keyboard.moving() {
             self.closing = false;
             self.page = Page::List;
-            self.keyboard = Keyboard::default();
+            self.keyboard = Keyboard::default().without_emoji();
         }
     }
 
@@ -416,18 +416,22 @@ impl App {
         // in one frame)
         self.closing = false;
         self.keyboard = if super::studio::on() {
-            let mut kb = Keyboard::with_action("done").carrying(ui::PW_CARRY);
+            let mut kb = Keyboard::with_action("done").without_emoji().carrying(ui::PW_CARRY);
             kb.show();
             kb
         } else {
-            Keyboard::default()
+            Keyboard::default().without_emoji()
         };
+        // a password is taken as typed: two spaces stay two spaces
+        self.keyboard.exact = true;
         self.page = Page::Password { net, text, show: false, error };
     }
 
     /// The Enterprise page, filled in from `form` (a failed attempt) or empty.
     fn ask_sign_in(&mut self, net: Network, form: Option<Form>, error: Option<String>) {
-        self.keyboard = Keyboard::default();
+        // (credentials, taken as typed)
+        self.keyboard = Keyboard::default().without_emoji();
+        self.keyboard.exact = true;
         let mut form = form.unwrap_or_default();
         form.certs = wifi::certificates();
         let authorities: Vec<usize> = (0..form.certs.len()).collect();
@@ -699,6 +703,7 @@ impl App {
         if self.closing {
             return;
         }
+        if self.keyboard.emoji_search_input(key) { return; }
         if key == Key::Go {
             if matches!(self.page, Page::Password { .. }) {
                 self.activate(Hit::Connect);
@@ -981,6 +986,20 @@ mod tests {
         assert!(typed_key(&net(Security::Wpa3), &"x".repeat(64)).is_err());
     }
 
+    /// The keyboard ends a sentence at two quick spaces (#181); a password is taken as typed.
+    #[test]
+    fn two_quick_spaces_in_a_password_stay_two_spaces() {
+        let mut app = App::new();
+        app.ask_password(net(Security::Wpa2), String::new(), None);
+        for key in [Key::Char('o'), Key::Char('k'), Key::Space, Key::Space, Key::Char('x')] {
+            app.type_key(key);
+        }
+        let Page::Password { text, .. } = &app.page else { panic!("the password page") };
+        assert_eq!(text, "ok  x");
+        app.ask_sign_in(net(Security::Enterprise), None, None);
+        assert!(app.keyboard.exact, "the Enterprise sign-in's fields too");
+    }
+
     #[test]
     fn a_network_joined_with_wpa3_is_marked_as_taking_it() {
         let c = wifi::sae_credential(b"Home", "hunter22", 0).unwrap();
@@ -1023,7 +1042,7 @@ mod preview {
             net(12, "Cafe 2", 11, Security::Wpa2Wpa3),
             net(13, "Old router", 6, Security::Other),
         ];
-        let kb = Keyboard::default();
+        let kb = Keyboard::default().without_emoji();
         let presses = violet::faceplate::parts::Presses::default();
         let joined = wifi::State { connected: 7, ssid: b"LouieDog".to_vec(), ..Default::default() };
         let idle = wifi::State::default();

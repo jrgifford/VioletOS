@@ -9,14 +9,19 @@ use std::time::{Duration, Instant};
 use crate::device::{TOUCH_DOWN, TOUCH_MOVE, TOUCH_UP};
 use crate::faceplate::{self as fp, interactions::keyboard as ik, tokens::{device, layout as grid, size, space}, Typography};
 use crate::{Canvas, Fonts, Rect, W};
+mod emoji_picker;
+use emoji_picker::Picker;
 
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Key {
     Char(char),
     /// A character from a Bluetooth keyboard, as typed (its case is its own).
     Typed(char),
+    Emoji(&'static str),
     Shift,
     Back,
+    /// Delete held on: the word before the caret, and the spaces after it.
+    BackWord,
     Space,
     Go,
     Page(Page),
@@ -28,6 +33,7 @@ pub enum Page {
     Letters,
     Numbers,
     Symbols,
+    Emoji,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Default)]
@@ -50,6 +56,8 @@ struct Held {
     aimed: bool,
     /// When delete repeats next.
     repeat: Option<Instant>,
+    /// From when a held delete takes whole words.
+    words: Option<Instant>,
     /// It has slid off the top of the tray: nothing is written, even if it comes back.
     gone: bool,
 }
@@ -72,9 +80,15 @@ pub struct Keyboard {
     sunk: fp::spring::Glide,
     /// `show` or `hide` has been called: the application moves it.
     shown_once: bool,
+    emoji: Picker,
+    emoji_disabled: bool,
     /// What rides on the tray's top edge, logical px (`carrying`): the tray travels that much
     /// further, so what stands on it comes up from under the bottom edge with it.
     carry: f32,
+    /// When the space just written was written: a second one soon after ends the sentence.
+    last_space: Option<Instant>,
+    /// Shift is on because a sentence ended, not because it was pressed: delete lets it go.
+    auto_shift: bool,
 }
 
 // The proportions (the reference's keyboard.js): the gap is a fifth of a key, rows are twice
@@ -118,6 +132,12 @@ const AIM: f32 = 6.0;
 const LINGER: Duration = Duration::from_millis(40); // (9 Dec: the iPhone's callout is gone ~40 ms after the finger)
 const REPEAT_AFTER: Duration = Duration::from_millis(400);
 const REPEAT_EVERY: Duration = Duration::from_millis(60);
+/// Delete held this long takes whole words (about twenty letters one at a time first), one
+/// every `WORD_EVERY`: slower than letters, so the eye can follow each word go.
+const WORDS_AFTER: Duration = Duration::from_millis(1600);
+const WORD_EVERY: Duration = Duration::from_millis(150);
+/// A second space within this of the first ends the sentence (a double tap's usual limit).
+const DOUBLE_SPACE: Duration = Duration::from_millis(500);
 /// The handset's touch reports one finger. A second thumb that comes down while the first
 /// is still there shows as one jump of the point: farther than this in one step is taken as
 /// a second finger (two columns of keys; no finger slides that far between two reports).
@@ -129,11 +149,12 @@ fn tray_top() -> f32 {
 }
 
 /// Every key on a page and its rectangle in logical pixels of the screen.
-fn keys(page: Page, address: bool) -> Vec<(Key, f32, f32, f32, f32)> {
+fn keys(page: Page, address: bool, emoji: bool) -> Vec<(Key, f32, f32, f32, f32)> {
     let letters: [&str; 3] = match page {
         Page::Letters => ["qwertyuiop", "asdfghjkl", "zxcvbnm"],
         Page::Numbers => ["1234567890", "-/:;()&@\"", ".,?!'#+"],
         Page::Symbols => ["[]{}%^*=_\\", "|~<>$`", ".,?!'#+"],
+        Page::Emoji => return Vec::new(),
     };
     let width = device::HANDSET.width;
     let row_y = |row: usize| tray_top() + PAD_TOP + row as f32 * (KEY_H + ROW_GAP);
@@ -152,6 +173,7 @@ fn keys(page: Page, address: bool) -> Vec<(Key, f32, f32, f32, f32)> {
         Page::Letters => Key::Shift,
         Page::Numbers => Key::Page(Page::Symbols),
         Page::Symbols => Key::Page(Page::Numbers),
+        Page::Emoji => unreachable!(),
     };
     out.push((left, SIDE, row_y(2), side, KEY_H));
     let mut x = SIDE + side + SIDE_GAP;
@@ -163,7 +185,12 @@ fn keys(page: Page, address: bool) -> Vec<(Key, f32, f32, f32, f32)> {
     // the bottom row is symmetric: two and a half columns, what is left, two and a half
     let wide = 2.5 * KEY_W + 1.5 * GAP;
     let layer = Key::Page(if page == Page::Letters { Page::Numbers } else { Page::Letters });
-    out.push((layer, SIDE, row_y(3), wide, KEY_H));
+    if emoji && !address {
+        out.push((layer, SIDE, row_y(3), wide - KEY_W - GAP, KEY_H));
+        out.push((Key::Page(Page::Emoji), SIDE + wide - KEY_W, row_y(3), KEY_W, KEY_H));
+    } else {
+        out.push((layer, SIDE, row_y(3), wide, KEY_H));
+    }
     let (space_x, mut space_w) = (SIDE + wide + GAP, width - 2.0 * SIDE - 2.0 * wide - 2.0 * GAP);
     if address {
         // a field for an address has the point and the stroke beside the space bar
@@ -176,9 +203,11 @@ fn keys(page: Page, address: bool) -> Vec<(Key, f32, f32, f32, f32)> {
     out
 }
 
-/// Every key on the page and where it is, in device pixels.
-fn layout(page: Page, address: bool) -> Vec<(Key, Rect)> {
-    keys(page, address).into_iter().map(|(key, x, y, w, h)| (key, fp::bounds(x, y, w, h))).collect()
+/// Every key on the page and where it is, in device pixels (for the tests and the Mac host's
+/// typed keys).
+#[cfg(any(test, all(target_os = "macos", violet_mac_host)))]
+fn layout(page: Page, address: bool, emoji: bool) -> Vec<(Key, Rect)> {
+    keys(page, address, emoji).into_iter().map(|(key, x, y, w, h)| (key, fp::bounds(x, y, w, h))).collect()
 }
 
 fn is_letter(key: Key) -> bool {
@@ -241,6 +270,36 @@ fn meant(keys: &[(Key, f32, f32, f32, f32)], x: f32, y: f32, prior: Option<&[f32
     best
 }
 
+/// A second space after a word ends the sentence: "word " becomes "word. ". Only after a plain
+/// word: letters and digits, with the apostrophe and hyphen of "don't" and "well-known", and an
+/// opening bracket or quote before it. Not after punctuation, a second space, or a word with
+/// `.`, `/`, `:`, `@` or `_` in it (an address, a path, code). False, and the text untouched,
+/// where it does not apply.
+fn end_sentence(text: &mut String) -> bool {
+    let Some(before) = text.strip_suffix(' ') else { return false };
+    let word = before.rsplit(char::is_whitespace).next().unwrap_or("");
+    let word = word.trim_start_matches(['(', '[', '"', '\'', '“', '‘']);
+    let plain = word.chars().all(|c| c.is_alphanumeric() || matches!(c, '\'' | '’' | '-'));
+    if !plain || !word.chars().last().is_some_and(char::is_alphanumeric) {
+        return false;
+    }
+    // (the space is one byte, so the point goes on a character boundary)
+    text.insert(text.len() - 1, '.');
+    true
+}
+
+/// Delete held on takes the word before the caret and any spaces after it, and never more: the
+/// space before the word stays. False on text that is empty.
+fn delete_word(text: &mut String) -> bool {
+    if text.is_empty() {
+        return false;
+    }
+    let kept = text.trim_end_matches(char::is_whitespace);
+    let start = kept.char_indices().rev().find(|(_, c)| c.is_whitespace()).map_or(0, |(i, c)| i + c.len_utf8());
+    text.truncate(start);
+    true
+}
+
 // The tray rises and falls on the one movement (round 27, `glide`): x(t) = 1 − e^(−t / tau),
 // tau 0.085 s up and 0.07 s down; full speed at once, a long soft end, never past its place.
 // (Round 18's springs, 0.4 up and 0.32 down from standstill, are gone.)
@@ -274,6 +333,7 @@ impl Keyboard {
     /// Let it fall back under the edge.
     pub fn hide(&mut self) {
         self.shown_once = true;
+        if self.page == Page::Emoji { self.page = Page::Letters; self.emoji.cancel_touch(); }
         self.glide(1.0);
     }
 
@@ -338,12 +398,17 @@ impl Keyboard {
         Self { action: Some(label), ..Self::default() }
     }
 
+    /// Keep the original keyboard layout for fields which only accept ordinary text.
+    pub fn without_emoji(mut self) -> Self { self.emoji_disabled = true; self }
+
+    fn emoji_allowed(&self) -> bool { !self.exact && !self.address && !self.emoji_disabled && crate::emoji::available() }
+
     /// Exact targets: the key under a point, with no weighing (device pixels).
     pub fn key_at(&self, x: i32, y: i32) -> Option<Key> {
         if y < TOP {
             return None;
         }
-        nearest(&keys(self.page, self.address), x as f32 / fp::SCALE, y as f32 / fp::SCALE, false)
+        nearest(&keys(self.page, self.address, self.emoji_allowed()), x as f32 / fp::SCALE, y as f32 / fp::SCALE, false)
     }
 
     /// The key a touch at a point means, given the text before the caret (device pixels).
@@ -356,7 +421,7 @@ impl Keyboard {
 
     /// Which key a touch that fell at (x, y) meant: steps 1 to 5 of HANDOFF 5.7.
     fn read(&self, x: f32, y: f32, context: &str) -> Option<Key> {
-        let all = keys(self.page, self.address);
+        let all = keys(self.page, self.address, self.emoji_allowed());
         let y = if self.exact { y } else { y - LIFT };
         let hit = nearest(&all, x, y, false)?;
         if is_letter(hit) && self.page == Page::Letters && !self.exact {
@@ -372,6 +437,16 @@ impl Keyboard {
     pub fn touch(&mut self, kind: u16, x: i32, y: i32, context: &str) -> Vec<Key> {
         // (read against the keys where they are drawn: while the tray rises they are lower)
         let (x, y) = (x as f32 / fp::SCALE, y as f32 / fp::SCALE - self.drop());
+        if self.page == Page::Emoji {
+            if !self.emoji_allowed() { self.page = Page::Letters; }
+            else {
+                return match self.emoji.touch(kind, x, y) {
+                    Some(Key::Page(page)) => { self.page = page; Vec::new() }
+                    Some(key) => vec![key],
+                    None => Vec::new(),
+                };
+            }
+        }
         let mut out = Vec::new();
         let now = Instant::now();
         match kind {
@@ -393,7 +468,7 @@ impl Keyboard {
                     held.key = if held.gone {
                         None // off the top: nothing will be written, even if it comes back
                     } else {
-                        nearest(&keys(self.page, self.address), x, y, true)
+                        nearest(&keys(self.page, self.address, self.emoji_allowed()), x, y, true)
                     };
                     // the finger has slid onto another letter: it is felt, as a key is
                     if held.key.is_some() && held.key != was {
@@ -422,6 +497,16 @@ impl Keyboard {
         out
     }
 
+    /// An emoji page owns its gestures while it is open, including search and paging.
+    pub fn emoji_open(&self) -> bool { self.page == Page::Emoji && self.emoji_allowed() }
+
+    pub fn cancel_emoji_touch(&mut self) { self.emoji.cancel_touch(); }
+
+    /// Route hardware keys to the picker's private search before applying an app action.
+    pub fn emoji_search_input(&mut self, key: Key) -> bool {
+        self.emoji_open() && self.emoji.search_key(key)
+    }
+
     fn down(&mut self, x: f32, y: f32, context: &str, now: Instant, out: &mut Vec<Key>) {
         // the letter still under a finger is written first, so fast typing never drops or swaps
         if let Some(key) = self.held.take().and_then(|h| h.key).filter(|k| is_letter(*k)) {
@@ -432,16 +517,26 @@ impl Keyboard {
         let Some(key) = self.read(x, y, &format!("{context}{written}")) else { return };
         // every key is felt as it goes down (keyboard.js: one tick on pointerdown)
         fp::feel::haptic("tick");
-        let mut held = Held { key: Some(key), from: (x, y), last: (x, y), aimed: false, repeat: None, gone: false };
+        let mut held = Held { key: Some(key), from: (x, y), last: (x, y), aimed: false, repeat: None, words: None, gone: false };
         self.pressed = Some(key);
         self.shown = None;
         match key {
-            Key::Shift => self.shift = if self.shift == Shift::Off { Shift::Once } else { Shift::Off },
+            Key::Shift => {
+                self.shift = if self.shift == Shift::Off { Shift::Once } else { Shift::Off };
+                self.auto_shift = false;
+            }
+            Key::Page(Page::Emoji) => {
+                self.page = Page::Emoji;
+                self.emoji.open();
+                self.pressed = None;
+                return;
+            }
             Key::Page(page) => self.page = page,
             Key::Char(_) => self.shown = Some((key, now + Duration::from_secs(3600))),
             Key::Back => {
                 out.push(key);
                 held.repeat = Some(now + REPEAT_AFTER);
+                held.words = Some(now + WORDS_AFTER);
             }
             _ => out.push(key),
         }
@@ -452,13 +547,20 @@ impl Keyboard {
     /// the finger goes when its moment is over. Returns keys to apply, and whether the
     /// keyboard needs to be drawn again.
     pub fn tick(&mut self) -> (Vec<Key>, bool) {
-        let now = Instant::now();
+        self.tick_at(Instant::now())
+    }
+
+    /// `tick` as at `now`: an application's tests drive a held key with it, with no sleep.
+    pub fn tick_at(&mut self, now: Instant) -> (Vec<Key>, bool) {
+        if self.emoji_open() { return self.emoji.tick_at(now); }
         let mut out = Vec::new();
         let mut redraw = false;
         if let Some(held) = self.held.as_mut() {
-            while held.repeat.is_some_and(|at| at <= now) {
-                out.push(Key::Back);
-                held.repeat = held.repeat.map(|at| at + REPEAT_EVERY);
+            // letters at first, then whole words: each repeat is one or the other, by when it falls
+            while let Some(at) = held.repeat.filter(|at| *at <= now) {
+                let words = held.words.is_some_and(|from| at >= from);
+                out.push(if words { Key::BackWord } else { Key::Back });
+                held.repeat = Some(at + if words { WORD_EVERY } else { REPEAT_EVERY });
             }
         }
         if self.held.is_none() && self.shown.is_some_and(|(_, until)| until <= now) {
@@ -468,8 +570,18 @@ impl Keyboard {
         (out, redraw)
     }
 
+    /// The finger was taken away with no lift (Home's gesture, the screen lost the front): the
+    /// key under it is let go and writes nothing, and a held delete stops.
+    pub fn cancel(&mut self) {
+        self.emoji.cancel_touch();
+        self.held = None;
+        self.pressed = None;
+        self.shown = None;
+    }
+
     /// When `tick` next has something to do, if it has.
     pub fn next_tick(&self) -> Option<Instant> {
+        if self.emoji_open() { return self.emoji.next_tick(); }
         let repeat = self.held.and_then(|h| h.repeat);
         let linger = self.shown.filter(|_| self.held.is_none()).map(|(_, until)| until);
         [repeat, linger].into_iter().flatten().min()
@@ -477,30 +589,75 @@ impl Keyboard {
 
     /// Apply a key to the text. Returns false for a key that changed nothing.
     pub fn press(&mut self, key: Key, text: &mut String, max: usize) -> bool {
+        self.press_at(key, text, max, Instant::now())
+    }
+
+    fn press_at(&mut self, key: Key, text: &mut String, max: usize, now: Instant) -> bool {
+        if self.emoji_search_input(key) {
+            return true;
+        }
+        // (only a space right after a space ends a sentence)
+        let last_space = if key == Key::Space { self.last_space.take() } else { None };
+        if !matches!(key, Key::Shift | Key::Page(_)) {
+            self.last_space = None;
+        }
+        // a capital the keyboard chose goes with the full stop that brought it
+        if matches!(key, Key::Back | Key::BackWord) && std::mem::take(&mut self.auto_shift) {
+            self.shift = Shift::Off;
+        }
         match key {
             Key::Char(c) => {
-                if text.len() >= max {
+                if text.len() + c.len_utf8() > max {
                     return false;
                 }
                 let upper = self.page == Page::Letters && self.shift != Shift::Off;
                 text.push(if upper { c.to_ascii_uppercase() } else { c });
                 self.shift = Shift::Off;
+                self.auto_shift = false;
             }
             Key::Space => {
                 if text.len() >= max {
                     return false;
                 }
-                text.push(' ');
+                // (codes, passwords and addresses are taken as typed)
+                let sentences = !self.exact && !self.address;
+                if sentences && last_space.is_some_and(|at| now.saturating_duration_since(at) <= DOUBLE_SPACE) && end_sentence(text) {
+                    self.shift = Shift::Once;
+                    self.auto_shift = true;
+                } else {
+                    text.push(' ');
+                    self.last_space = Some(now);
+                }
             }
             Key::Typed(c) => {
                 if text.len() + c.len_utf8() > max {
                     return false;
                 }
                 text.push(c);
+                // the sentence has begun on the hardware keyboard, in its own case: the capital
+                // the full stop asked for is no longer owed to the next tap
+                if c.is_alphanumeric() && std::mem::take(&mut self.auto_shift) {
+                    self.shift = Shift::Off;
+                }
             }
-            Key::Back => return text.pop().is_some(),
+            Key::Emoji(value) => {
+                if !self.emoji_allowed() || text.len() + value.len() > max ||
+                    crate::emoji::prefix(value).is_none_or(|(size, _)| size != value.len()) { return false; }
+                text.push_str(value);
+                self.emoji.remember(value);
+            }
+            Key::Back => return if self.emoji_allowed() { crate::emoji::pop(text) } else { text.pop().is_some() },
+            Key::BackWord => return delete_word(text),
             Key::Go => return false,
-            Key::Shift => self.shift = if self.shift == Shift::Off { Shift::Once } else { Shift::Off },
+            Key::Shift => {
+                self.shift = if self.shift == Shift::Off { Shift::Once } else { Shift::Off };
+                self.auto_shift = false;
+            }
+            Key::Page(Page::Emoji) => {
+                if !self.emoji_allowed() { return false; }
+                self.page = Page::Emoji;
+                self.emoji.open();
+            }
             Key::Page(p) => self.page = p,
         }
         true
@@ -533,7 +690,7 @@ impl Keyboard {
         let opposite = opposite && !studio;
         let (ground, boxes) = if opposite { (&look.opposite_part, &look.opposite_part) } else { (&look.boxes, &look.boxes) };
         #[cfg(all(target_os = "macos", violet_mac_host))]
-        mac_synth::record_draw(self.page, self.address, self.shift);
+        mac_synth::record_draw(self.page, self.address, self.shift, self.emoji_allowed());
         let fonts = self.typeface.get_or_init(Typography::load);
         // on its way up or down on whole device pixels, its letters moved with their keys pixel
         // for pixel (diag-look: they stepped a logical pixel at a time against them)
@@ -551,8 +708,17 @@ impl Keyboard {
         let tray = if dark { DARK.tray } else if studio { 0xFFE8E8E8 } else { ground.recess }; // (as the design renders it: owner-wifi-password's tray rgb 232)
         c.round_rect(Rect::new(0, top, W as i32, top + 2 * r), r as f32, tray);
         c.fill(Rect::new(0, top + r, W as i32, c.bounds().y1), tray);
+        if self.emoji_open() {
+            let (ink, field, pressed, muted) = if dark { (0xffffffff, DARK.key, DARK.pressed, 0xffb8b8b8) }
+                else if studio { (0xff0f0f0f, 0xffffffff, 0xffd4d4d4, 0xff656565) }
+                else { (boxes.ink_1, boxes.key, boxes.key_pressed, boxes.ink_2) };
+            self.emoji.draw(c, fonts, drop, ink, field, pressed, muted);
+            c.set_shift_y(shift);
+            return;
+        }
         let upper = self.page == Page::Letters && self.shift != Shift::Off;
-        let all = keys(self.page, self.address);
+        let page = if self.page == Page::Emoji { Page::Letters } else { self.page };
+        let all = keys(page, self.address, self.emoji_allowed());
         for &(key, x, y, w, h) in &all {
             let y = y + drop;
             let down = self.pressed == Some(key);
@@ -608,6 +774,7 @@ impl Keyboard {
                 Key::Page(Page::Letters) => "abc",
                 Key::Page(Page::Numbers) => "123",
                 Key::Page(Page::Symbols) => "#+=",
+                Key::Page(Page::Emoji) => "😊",
                 Key::Go => {
                     go = self.action.unwrap_or("return").to_ascii_lowercase();
                     &go
@@ -724,8 +891,50 @@ mod tests {
     use super::*;
 
     fn at(key: Key) -> (i32, i32) {
-        let (_, r) = layout(Page::Letters, false).into_iter().find(|(k, _)| *k == key).unwrap();
+        let (_, r) = layout(Page::Letters, false, true).into_iter().find(|(k, _)| *k == key).unwrap();
         ((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2)
+    }
+
+    #[test]
+    fn emoji_page_types_sequences_atomically_and_keeps_search_private() {
+        let mut kb = Keyboard::default();
+        let (x, y) = at(Key::Page(Page::Emoji));
+        assert!(kb.touch(TOUCH_DOWN, x, y, "").is_empty());
+        assert!(kb.emoji_open());
+        assert!(kb.touch(TOUCH_UP, x, y, "").is_empty());
+        let x = fp::px(27.0);
+        let y = fp::px(tray_top() + 66.0);
+        assert!(kb.touch(TOUCH_DOWN, x, y, "").is_empty());
+        let picked = kb.touch(TOUCH_UP, x, y, "");
+        assert_eq!(picked, vec![Key::Emoji("😀")]);
+        let mut text = String::from("a");
+        assert!(!kb.press(picked[0], &mut text, 4));
+        assert_eq!(text, "a");
+        assert!(kb.press(Key::Emoji("👨‍👩‍👧‍👦"), &mut text, 128));
+        assert!(kb.press(Key::Back, &mut text, 128));
+        assert_eq!(text, "a");
+        let query_y = fp::px(tray_top() + 20.0);
+        kb.touch(TOUCH_DOWN, fp::px(30.0), query_y, "a");
+        kb.touch(TOUCH_UP, fp::px(30.0), query_y, "a");
+        for ch in "heart red".chars() { assert!(kb.emoji_search_input(Key::Typed(ch))); }
+        // The new whole-word key must be consumed by the picker, not the draft.
+        assert!(kb.press(Key::BackWord, &mut text, 128));
+        assert_eq!(text, "a");
+        assert!(kb.emoji_search_input(Key::Go));
+        let (back_x, back_y) = (fp::px(device::HANDSET.width - SIDE - SIDE_KEY / 2.0), fp::px(tray_top() + PAD_TOP + 3.0 * (KEY_H + ROW_GAP) + KEY_H / 2.0));
+        assert_eq!(kb.touch(TOUCH_DOWN, back_x, back_y, "a"), vec![Key::Back]);
+        let next = kb.next_tick().unwrap();
+        assert_eq!(kb.tick_at(next).0, vec![Key::Back]);
+        kb.cancel();
+        assert_eq!(kb.next_tick(), None);
+        assert!(kb.tick_at(next + Duration::from_secs(2)).0.is_empty());
+        assert_eq!(text, "a");
+        let mut secure = Keyboard::default().without_emoji();
+        assert!(!secure.press(Key::Page(Page::Emoji), &mut text, 128));
+        assert!(!secure.press(Key::Emoji("😀"), &mut text, 128));
+        text = "❤️".to_string();
+        assert!(secure.press(Key::Back, &mut text, 128));
+        assert_eq!(text, "❤");
     }
 
     #[test]
@@ -735,7 +944,7 @@ mod tests {
         let near = |a: (f32, f32), b: (f32, f32)| (a.0 - b.0).abs() < 0.02 && (a.1 - b.1).abs() < 0.02;
         assert!((KEY_W - 29.94).abs() < 0.01 && KEY_H == 38.5 && GAP == 5.4 && SIDE == 6.0);
         assert!((HEIGHT - (20.0 + 4.0 * 38.5 + 3.0 * 9.85 + 14.0 + device::HANDSET.safe_bottom)).abs() < 0.01);
-        let all = keys(Page::Letters, false);
+        let all = keys(Page::Letters, false, false);
         let x_of = |key| all.iter().find(|k| k.0 == key).map(|k| (k.1, k.3)).unwrap();
         for (key, want) in [(Key::Char('q'), (6.0, 29.94)), (Key::Char('a'), (23.67, 29.94)), (Key::Shift, (6.0, 41.0)), (Key::Char('z'), (59.2, 29.94)),
             (Key::Back, (313.0, 41.0)), (Key::Page(Page::Numbers), (6.0, 82.95)), (Key::Space, (94.35, 171.3)), (Key::Go, (271.05, 82.95))] {
@@ -835,7 +1044,7 @@ mod tests {
     fn every_printable_character_can_be_typed() {
         let mut typed = std::collections::HashSet::new();
         for page in [Page::Letters, Page::Numbers, Page::Symbols] {
-            for (key, r) in layout(page, false) {
+            for (key, r) in layout(page, false, true) {
                 assert!(r.x0 >= 0 && r.x1 <= W as i32, "{key:?} is off screen");
                 if let Key::Char(c) = key {
                     typed.insert(c);
@@ -852,7 +1061,7 @@ mod tests {
     #[test]
     fn keys_are_found_where_they_are_drawn() {
         let k = Keyboard::default();
-        for (key, r) in layout(Page::Letters, false) {
+        for (key, r) in layout(Page::Letters, false, true) {
             assert_eq!(k.key_at((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2), Some(key));
         }
         assert_eq!(k.key_at(360, 900), None);
@@ -874,7 +1083,7 @@ mod tests {
         for page in [Page::Letters, Page::Numbers, Page::Symbols] {
             let keyboard = Keyboard { page, ..Keyboard::address() };
             for key in [Key::Char('.'), Key::Char('/'), Key::Go] {
-                let (_, r) = layout(page, true).into_iter().rev().find(|(k, _)| *k == key).unwrap();
+                let (_, r) = layout(page, true, false).into_iter().rev().find(|(k, _)| *k == key).unwrap();
                 assert!(r.x0 >= 0 && r.x1 <= W as i32);
                 assert_eq!(keyboard.key_at((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2), Some(key));
             }
@@ -995,6 +1204,216 @@ mod tests {
         k.touch(TOUCH_UP, x, y, "");
         assert!(k.tick().0.is_empty());
     }
+
+    /// Two spaces typed into `text` on `kb`, `apart` from each other.
+    fn two_spaces(kb: &mut Keyboard, text: &str, apart: Duration) -> String {
+        let mut s = text.to_string();
+        let t0 = Instant::now();
+        kb.press_at(Key::Space, &mut s, 256, t0);
+        kb.press_at(Key::Space, &mut s, 256, t0 + apart);
+        s
+    }
+
+    const QUICK: Duration = Duration::from_millis(200);
+
+    #[test]
+    fn two_quick_spaces_after_a_word_end_the_sentence_and_the_next_letter_is_a_capital() {
+        let mut k = Keyboard::default();
+        let mut s = two_spaces(&mut k, "hello", QUICK);
+        assert_eq!(s, "hello. ");
+        assert_eq!(k.shift, Shift::Once);
+        for key in [Key::Char('w'), Key::Char('e')] {
+            k.press(key, &mut s, 256);
+        }
+        assert_eq!(s, "hello. We", "one capital, then it lets go");
+        // the full stop ends a sentence once: a third space is a space
+        let mut k = Keyboard::default();
+        let mut s = two_spaces(&mut k, "hello", QUICK);
+        k.press(Key::Space, &mut s, 256);
+        assert_eq!(s, "hello.  ");
+    }
+
+    #[test]
+    fn two_slow_spaces_are_two_spaces() {
+        let mut k = Keyboard::default();
+        assert_eq!(two_spaces(&mut k, "hello", DOUBLE_SPACE + Duration::from_millis(1)), "hello  ");
+        assert_eq!(k.shift, Shift::Off);
+        // and at the limit it is still a double tap
+        assert_eq!(two_spaces(&mut Keyboard::default(), "hello", DOUBLE_SPACE), "hello. ");
+    }
+
+    #[test]
+    fn a_short_word_or_one_of_any_script_ends_a_sentence_too() {
+        for (text, want) in [("I", "I. "), ("ok 2", "ok 2. "), ("don't", "don't. "), ("well-known", "well-known. "), ("(café", "(café. "),
+            ("“naïve", "“naïve. "), ("日本語", "日本語. "), ("ελληνικά", "ελληνικά. "), ("line\nend", "line\nend. ")] {
+            assert_eq!(two_spaces(&mut Keyboard::default(), text, QUICK), want, "{text:?}");
+        }
+    }
+
+    #[test]
+    fn never_after_punctuation_more_spaces_an_address_a_path_or_code() {
+        for text in ["", " ", "hi  ", "Hi!", "end.", "what?", "so,", "(aside)", "\"quoted\"", "see:", "👋", "example.com", "www.violet.io",
+            "~/src/app", "C:\\Users", "user@mail", "snake_case", "http://x", "v1.2", "-"] {
+            assert_eq!(two_spaces(&mut Keyboard::default(), text, QUICK), format!("{text}  "), "{text:?}");
+        }
+    }
+
+    #[test]
+    fn codes_passwords_addresses_and_a_bluetooth_keyboard_are_taken_as_typed() {
+        let mut exact = Keyboard { exact: true, ..Keyboard::default() };
+        assert_eq!(two_spaces(&mut exact, "pass", QUICK), "pass  ");
+        assert_eq!(two_spaces(&mut Keyboard::address(), "find", QUICK), "find  ");
+        // a hardware keyboard has its own full stop
+        let mut k = Keyboard::default();
+        let mut s = "hello".to_string();
+        k.press(Key::Typed(' '), &mut s, 256);
+        k.press(Key::Typed(' '), &mut s, 256);
+        assert_eq!(s, "hello  ");
+    }
+
+    #[test]
+    fn anything_typed_between_the_spaces_lets_the_first_go() {
+        let t0 = Instant::now();
+        for between in [Key::Back, Key::Char('a'), Key::Typed('b'), Key::Go] {
+            let mut k = Keyboard::default();
+            let mut s = "hello".to_string();
+            k.press_at(Key::Space, &mut s, 256, t0);
+            k.press_at(between, &mut s, 256, t0);
+            let before = s.clone();
+            k.press_at(Key::Space, &mut s, 256, t0 + QUICK);
+            assert_eq!(s, format!("{before} "), "{between:?}");
+        }
+        // shift and the layer key write nothing, so the double tap goes on through them
+        let mut k = Keyboard::default();
+        let mut s = "hello".to_string();
+        for key in [Key::Space, Key::Page(Page::Numbers), Key::Page(Page::Letters), Key::Space] {
+            k.press_at(key, &mut s, 256, t0);
+        }
+        assert_eq!(s, "hello. ");
+    }
+
+    #[test]
+    fn a_letter_from_a_bluetooth_keyboard_takes_the_full_stops_capital() {
+        // (PR #353 review) two spaces tapped, a lowercase `w` on Bluetooth, an `o` tapped
+        let mut k = Keyboard::default();
+        let mut s = two_spaces(&mut k, "hello", QUICK);
+        k.press(Key::Typed('w'), &mut s, 256);
+        k.press(Key::Char('o'), &mut s, 256);
+        assert_eq!(s, "hello. wo", "the hardware letter keeps its case, the tap is not a capital");
+        // a capital on the hardware keyboard is its own too
+        let mut k = Keyboard::default();
+        let mut s = two_spaces(&mut k, "hello", QUICK);
+        for key in [Key::Typed('W'), Key::Char('e')] {
+            k.press(key, &mut s, 256);
+        }
+        assert_eq!(s, "hello. We");
+        // punctuation typed on it leaves the capital owed: `. "Hi`
+        let mut k = Keyboard::default();
+        let mut s = two_spaces(&mut k, "hello", QUICK);
+        for key in [Key::Typed('"'), Key::Char('h')] {
+            k.press(key, &mut s, 256);
+        }
+        assert_eq!(s, "hello. \"H");
+        // and a shift the writer pressed is theirs: a hardware letter does not take it
+        let mut k = Keyboard::default();
+        let mut s = String::from("a");
+        for key in [Key::Shift, Key::Typed('b'), Key::Char('c')] {
+            k.press(key, &mut s, 256);
+        }
+        assert_eq!(s, "abC");
+    }
+
+    #[test]
+    fn the_full_stop_keeps_to_the_fields_length() {
+        let mut k = Keyboard::default();
+        let mut s = "abc".to_string();
+        let t0 = Instant::now();
+        assert!(k.press_at(Key::Space, &mut s, 4, t0));
+        assert!(!k.press_at(Key::Space, &mut s, 4, t0 + QUICK), "full: nothing changes");
+        assert_eq!((s.as_str(), k.shift), ("abc ", Shift::Off));
+        let mut s = "abc".to_string();
+        k.press_at(Key::Space, &mut s, 5, t0);
+        assert!(k.press_at(Key::Space, &mut s, 5, t0 + QUICK));
+        assert_eq!(s, "abc. ");
+    }
+
+    #[test]
+    fn delete_takes_back_the_capital_the_full_stop_brought_but_not_one_pressed() {
+        let mut k = Keyboard::default();
+        let mut s = two_spaces(&mut k, "hello", QUICK);
+        assert!(k.press(Key::Back, &mut s, 256));
+        assert_eq!((s.as_str(), k.shift), ("hello.", Shift::Off));
+        // once it is let go, a shift pressed afterwards is the writer's own
+        k.press(Key::Shift, &mut s, 256);
+        k.press(Key::Back, &mut s, 256);
+        assert_eq!((s.as_str(), k.shift), ("hello", Shift::Once));
+        // and a shift pressed over the full stop's makes it theirs
+        let mut k = Keyboard::default();
+        let mut s = two_spaces(&mut k, "hello", QUICK);
+        k.press(Key::Shift, &mut s, 256);
+        k.press(Key::Shift, &mut s, 256);
+        k.press(Key::Back, &mut s, 256);
+        assert_eq!(k.shift, Shift::Once);
+    }
+
+    #[test]
+    fn a_word_is_deleted_back_to_the_space_before_it_and_never_further() {
+        for (text, want) in [("hello", ""), ("hello world", "hello "), ("hello world   ", "hello "), ("one  two", "one  "), ("   ", ""),
+            ("a", ""), ("Hi. There", "Hi. "), ("line\nnext", "line\n"), ("café crème", "café "), ("hi 👋🏽", "hi "), ("日本 語", "日本 "),
+            ("x\u{a0}y", "x\u{a0}")] {
+            let mut s = text.to_string();
+            assert!(delete_word(&mut s), "{text:?}");
+            assert_eq!(s, want, "{text:?}");
+        }
+        let mut empty = String::new();
+        assert!(!delete_word(&mut empty) && empty.is_empty());
+        assert!(!Keyboard::default().press(Key::BackWord, &mut empty, 256));
+    }
+
+    #[test]
+    fn delete_held_takes_letters_at_first_then_whole_words() {
+        let mut k = Keyboard::default();
+        let (x, y) = at(Key::Back);
+        assert_eq!(k.touch(TOUCH_DOWN, x, y, "text"), vec![Key::Back]);
+        let t0 = k.held.unwrap().repeat.unwrap() - REPEAT_AFTER;
+        // letters every 60 ms from 400 ms: twenty of them before words begin
+        let (keys, _) = k.tick_at(t0 + WORDS_AFTER - Duration::from_millis(1));
+        assert_eq!(keys, vec![Key::Back; 20]);
+        // from then on a word every 150 ms
+        let (keys, _) = k.tick_at(t0 + WORDS_AFTER + 2 * WORD_EVERY);
+        assert_eq!(keys, vec![Key::BackWord; 3]);
+        assert_eq!(k.next_tick(), Some(t0 + WORDS_AFTER + 3 * WORD_EVERY));
+        // lifted, it stops; held again, it starts with letters again
+        k.touch(TOUCH_UP, x, y, "");
+        assert!(k.tick_at(t0 + Duration::from_secs(10)).0.is_empty());
+        k.touch(TOUCH_DOWN, x, y, "text");
+        let t1 = k.held.unwrap().repeat.unwrap() - REPEAT_AFTER;
+        assert_eq!(k.tick_at(t1 + REPEAT_AFTER).0, vec![Key::Back]);
+    }
+
+    #[test]
+    fn delete_held_over_any_text_empties_it_and_stops_there() {
+        let mut k = Keyboard::default();
+        let (x, y) = at(Key::Back);
+        let mut s = String::from("Grüße aus 東京 👋🏽, the quick brown fox  jumps\nover the lazy dog. Again and again and again");
+        for key in k.touch(TOUCH_DOWN, x, y, &s) {
+            k.press(key, &mut s, 256);
+        }
+        let t0 = k.held.unwrap().repeat.unwrap() - REPEAT_AFTER;
+        let mut was = s.chars().count();
+        let mut t = t0;
+        while t < t0 + Duration::from_secs(30) {
+            t += Duration::from_millis(16);
+            for key in k.tick_at(t).0 {
+                let changed = k.press(key, &mut s, 256);
+                assert_eq!(changed, was > 0, "{key:?} at {:?}", t - t0);
+                let now = s.chars().count();
+                assert!(now < was || was == 0, "each delete takes something while there is text");
+                was = now;
+            }
+        }
+        assert!(s.is_empty());
+    }
 }
 
 /// A Bluetooth keyboard's event as a key of this keyboard, for the same
@@ -1028,6 +1447,7 @@ pub(crate) mod mac_synth {
         page: Page,
         address: bool,
         shift: Shift,
+        emoji: bool,
     }
 
     static ACTIVE_KB: Mutex<Option<DrawnKb>> = Mutex::new(None);
@@ -1036,10 +1456,10 @@ pub(crate) mod mac_synth {
         HANDLES_HW.store(true, Ordering::Relaxed);
     }
 
-    pub fn record_draw(page: Page, address: bool, shift: Shift) {
+    pub fn record_draw(page: Page, address: bool, shift: Shift, emoji: bool) {
         DREW_THIS_FRAME.store(true, Ordering::Relaxed);
         if let Ok(mut g) = ACTIVE_KB.lock() {
-            *g = Some(DrawnKb { page, address, shift });
+            *g = Some(DrawnKb { page, address, shift, emoji });
         }
     }
 
@@ -1055,8 +1475,8 @@ pub(crate) mod mac_synth {
         }
     }
 
-    fn key_center(page: Page, address: bool, target: Key) -> Option<(i32, i32)> {
-        layout(page, address)
+    fn key_center(page: Page, address: bool, emoji: bool, target: Key) -> Option<(i32, i32)> {
+        layout(page, address, emoji)
             .into_iter()
             .find(|(k, _)| *k == target)
             .map(|(_, r)| ((r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2))
@@ -1068,22 +1488,23 @@ pub(crate) mod mac_synth {
         }
         let mut guard = ACTIVE_KB.lock().ok()?;
         let st = guard.as_mut()?;
+        if st.page == Page::Emoji { return None; }
         let mut taps = Vec::new();
 
         let switch_page = |cur: &mut DrawnKb, want: Page, out: &mut Vec<(i32, i32)>| -> bool {
             if cur.page == want {
                 return true;
             }
-            if let Some(pt) = key_center(cur.page, cur.address, Key::Page(want)) {
+            if let Some(pt) = key_center(cur.page, cur.address, cur.emoji, Key::Page(want)) {
                 out.push(pt);
                 cur.page = want;
                 return true;
             }
             let mid = if cur.page == Page::Letters { Page::Numbers } else { Page::Letters };
-            if let Some(pt1) = key_center(cur.page, cur.address, Key::Page(mid)) {
+            if let Some(pt1) = key_center(cur.page, cur.address, cur.emoji, Key::Page(mid)) {
                 out.push(pt1);
                 cur.page = mid;
-                if let Some(pt2) = key_center(cur.page, cur.address, Key::Page(want)) {
+                if let Some(pt2) = key_center(cur.page, cur.address, cur.emoji, Key::Page(want)) {
                     out.push(pt2);
                     cur.page = want;
                     return true;
@@ -1094,12 +1515,12 @@ pub(crate) mod mac_synth {
 
         match (e.kind, e.code) {
             (KEY_DOWN, KEY_BACKSPACE) => {
-                if let Some(pt) = key_center(st.page, st.address, Key::Back) {
+                if let Some(pt) = key_center(st.page, st.address, st.emoji, Key::Back) {
                     taps.push(pt);
                     return Some(taps);
                 }
                 if switch_page(st, Page::Letters, &mut taps) {
-                    if let Some(pt) = key_center(st.page, st.address, Key::Back) {
+                    if let Some(pt) = key_center(st.page, st.address, st.emoji, Key::Back) {
                         taps.push(pt);
                         return Some(taps);
                     }
@@ -1107,12 +1528,12 @@ pub(crate) mod mac_synth {
                 None
             }
             (KEY_DOWN, KEY_ENTER) => {
-                key_center(st.page, st.address, Key::Go).map(|pt| vec![pt])
+                key_center(st.page, st.address, st.emoji, Key::Go).map(|pt| vec![pt])
             }
             (TEXT, _) => {
                 let ch = char::from_u32(e.value as u32)?;
                 if ch == ' ' {
-                    return key_center(st.page, st.address, Key::Space).map(|pt| vec![pt]);
+                    return key_center(st.page, st.address, st.emoji, Key::Space).map(|pt| vec![pt]);
                 }
                 if ch.is_ascii_alphabetic() {
                     if !switch_page(st, Page::Letters, &mut taps) {
@@ -1120,12 +1541,12 @@ pub(crate) mod mac_synth {
                     }
                     let want_upper = ch.is_ascii_uppercase();
                     if want_upper != (st.shift != Shift::Off) {
-                        if let Some(sp) = key_center(Page::Letters, st.address, Key::Shift) {
+                        if let Some(sp) = key_center(Page::Letters, st.address, st.emoji, Key::Shift) {
                             taps.push(sp);
                             st.shift = if st.shift == Shift::Off { Shift::Once } else { Shift::Off };
                         }
                     }
-                    if let Some(pt) = key_center(Page::Letters, st.address, Key::Char(ch.to_ascii_lowercase())) {
+                    if let Some(pt) = key_center(Page::Letters, st.address, st.emoji, Key::Char(ch.to_ascii_lowercase())) {
                         taps.push(pt);
                         if st.shift == Shift::Once {
                             st.shift = Shift::Off;
@@ -1135,7 +1556,7 @@ pub(crate) mod mac_synth {
                     return None;
                 }
                 for page in [st.page, Page::Numbers, Page::Symbols, Page::Letters] {
-                    if let Some(pt) = key_center(page, st.address, Key::Char(ch)) {
+                    if let Some(pt) = key_center(page, st.address, st.emoji, Key::Char(ch)) {
                         if switch_page(st, page, &mut taps) {
                             taps.push(pt);
                             return Some(taps);

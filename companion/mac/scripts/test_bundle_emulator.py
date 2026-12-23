@@ -27,9 +27,12 @@ class BundleEmulatorTests(unittest.TestCase):
             import re, subprocess
             got = mbu.inspect_macho(sys_bin)
             self.assertIsNotNone(got)
-            archs = subprocess.check_output(["lipo", "-archs", str(sys_bin)], text=True).split()
+            # macOS's own lipo and otool: another toolchain's earlier on PATH (an older cctools
+            # otool lists every architecture of a universal file, not the host's) is not the reference.
+            lipo, otool = (f"/usr/bin/{tool}" if Path(f"/usr/bin/{tool}").is_file() else tool for tool in ("lipo", "otool"))
+            archs = subprocess.check_output([lipo, "-archs", str(sys_bin)], text=True).split()
             self.assertEqual(got["archs"], archs)
-            otool_l = subprocess.check_output(["otool", "-L", str(sys_bin)], text=True).splitlines()[1:]
+            otool_l = subprocess.check_output([otool, "-L", str(sys_bin)], text=True).splitlines()[1:]
             libs = [l.strip().split(" (")[0] for l in otool_l if l.strip()]
             self.assertEqual(got["libs"], libs)
     def test_lockfile_structure_and_pins(self) -> None:

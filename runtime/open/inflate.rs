@@ -218,19 +218,22 @@ pub fn gunzip(data: &[u8], dest: &mut [u8]) -> Result<usize, &'static str> {
     let flags = data[3];
     let mut at = 10;
     if flags & 4 != 0 {
-        at += 2 + usize::from(u16::from_le_bytes([data[at], data[at + 1]]));
+        let xlen = data.get(at..at + 2).ok_or("bad gzip header")?;
+        at = at.checked_add(2 + usize::from(u16::from_le_bytes([xlen[0], xlen[1]]))).ok_or("bad gzip header")?;
     }
     for bit in [8u8, 16] {
         if flags & bit != 0 {
-            at += data[at..].iter().position(|&b| b == 0).ok_or("bad gzip header")? + 1;
+            let tail = data.get(at..).ok_or("bad gzip header")?;
+            at += tail.iter().position(|&b| b == 0).ok_or("bad gzip header")? + 1;
         }
     }
     if flags & 2 != 0 {
-        at += 2;
+        at = at.checked_add(2).ok_or("bad gzip header")?;
     }
+    let body = data.get(at..).ok_or("bad gzip header")?;
     let size = gzip_size(data).ok_or("bad gzip trailer")?;
     let mut out = Out { buf: dest, len: 0 };
-    inflate(&data[at..], &mut out)?;
+    inflate(body, &mut out)?;
     if out.len != size {
         return Err("gzip length mismatch");
     }
@@ -271,5 +274,27 @@ mod tests {
         }
         assert!(gunzip(&[0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0], &mut []).is_ok());
         assert!(gunzip(b"not gzip at all, sorry", &mut []).is_err());
+    }
+
+    #[test]
+    fn rejects_truncated_gzip_headers() {
+        assert_eq!(
+            gunzip(&[0x1f, 0x8b, 8, 4, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 0, 0, 0, 0, 0, 0], &mut []),
+            Err("bad gzip header")
+        );
+        assert_eq!(
+            gunzip(&[0x1f, 0x8b, 8, 4 | 8, 0, 0, 0, 0, 0, 0, 0xff, 0xff, 0, 0, 0, 0, 0, 0], &mut []),
+            Err("bad gzip header")
+        );
+        assert_eq!(
+            gunzip(&[0x1f, 0x8b, 8, 8, 0, 0, 0, 0, 0, 0, b'a', b'b', b'c', b'd', b'e', b'f', b'g', b'h'], &mut []),
+            Err("bad gzip header")
+        );
+        assert_eq!(
+            gunzip(&[0x1f, 0x8b, 8, 4 | 2, 0, 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0], &mut []),
+            Err("bad gzip header")
+        );
+        let with_extra = [0x1f, 0x8b, 8, 4 | 2, 0, 0, 0, 0, 0, 0, 1, 0, 0xaa, 0x11, 0x22, 3, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+        assert_eq!(gunzip(&with_extra, &mut []), Ok(0));
     }
 }

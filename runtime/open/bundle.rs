@@ -681,6 +681,7 @@ pub fn encode_with(entrypoint: &str, manifest: &str, inputs: &[(&str, u32, &[u8]
 /// On target (`target_os = "none"`), delegates to BearSSL's `br_sha256_*`
 /// already linked into the Open Runtime; on host tests, uses pure Rust.
 #[cfg(target_os = "none")]
+#[derive(Clone)]
 pub struct Sha256 {
     ctx: [u64; 16], // >= sizeof(br_sha256_context) (108 bytes on AArch64)
 }
@@ -710,6 +711,7 @@ impl Sha256 {
 }
 
 #[cfg(not(target_os = "none"))]
+#[derive(Clone)]
 pub struct Sha256 {
     h: [u32; 8],
     buf: [u8; 64],

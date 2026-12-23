@@ -3,7 +3,7 @@
 // builds apps there with the workspace-write sandbox and no approvals.
 import Foundation
 
-final class Codex {
+final class Codex: CloudAgentSession {
     var onDelta: (String, String) -> Void = { _, _ in }       // item id, text
     var onMessage: (String, String) -> Void = { _, _ in }     // item id, full text
     var onActivity: (String) -> Void = { _ in }               // "thinking", "building", "idle"

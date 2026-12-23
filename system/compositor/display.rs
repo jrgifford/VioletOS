@@ -556,6 +556,14 @@ impl Compositor {
     // serve loop, and so under every other path on Display's stack)
     #[inline(never)]
     pub fn present_classic(&mut self, hw: &mut impl Hardware, client: u32, first: u32, end: u32) -> Result<Rect, Refusal> {
+        self.present_classic_with(hw, client, first, end, |_, _| false)
+    }
+
+    /// Compose a classic app with system-owned pixels written into each expanded row
+    /// before scanout. The callback reports whether it changed the reusable source row.
+    #[inline(never)]
+    pub fn present_classic_with(&mut self, hw: &mut impl Hardware, client: u32, first: u32, end: u32,
+        mut system_row: impl FnMut(u32, &mut [u32]) -> bool) -> Result<Rect, Refusal> {
         // A built-in app repaints itself when it comes to the front, so the
         // rows it did not name stay as they are.
         if self.scene.front() != client || self.scene.scale() != (CLASSIC_SX, CLASSIC_SY) {
@@ -586,14 +594,18 @@ impl Compositor {
             // The surface row on screen row y, and how many more screen
             // rows show it.
             let (mut row, mut left) = (r.y0 / sy, 0);
+            let mut masked = false;
             for y in r.y0..r.y1 {
                 if left == 0 {
                     hw.classic_row(client, row as usize, &mut src);
                     blit::widen3(&mut line, &src);
                     left = (row + 1) * sy - y;
                     row += 1;
+                } else if masked {
+                    blit::widen3(&mut line, &src);
                 }
                 left -= 1;
+                masked = system_row(y, &mut line);
                 draw(hw, y, r.x0, r.x1, &line);
             }
             hw.scanout_wrote(r);

@@ -211,3 +211,19 @@ fn wipe(b: &mut [u8]) {
         unsafe { core::ptr::write_volatile(x, 0) };
     }
 }
+
+
+// Narrow credential calls use the existing Storage lane. They never pass a
+// file path or a user-selected identity, and the response window is wiped.
+#[cfg(target_os = "none")]
+pub fn credential_call(op:u32, epoch:u32, payload:&[u8], expected:usize)->Option<(u32,Vec<u8>)> {
+    let mut port=Storage(0);
+    let answer=port.call(&Req{op,epoch,..Req::default()},b"",payload);
+    let bytes=port.data();
+    let result=if answer.status==0 && answer.epoch!=0 && (epoch==0||answer.epoch==epoch)
+        && answer.value==0 && !answer.more && bytes.len()==expected {
+        Some((answer.epoch,Vec::from(bytes)))
+    } else { None };
+    super::wipe_credential_window();
+    result
+}

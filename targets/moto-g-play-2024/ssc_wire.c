@@ -513,6 +513,8 @@ int ssc_decode_accel_events(struct ssc_accel_binding *b, const uint8_t *p, size_
     uint32_t f;
     unsigned wt, seen_suid = 0, total_ev = 0, got_data = 0;
     int last_err = SSC_E_CONTROL;
+    /* An event is not accepted until the entire report and its SUID are valid. */
+    struct ssc_accel_binding pending = *b;
 
     while (r.i < r.n) {
         if (rd_tag(&r, &f, &wt)) {
@@ -542,7 +544,7 @@ int ssc_decode_accel_events(struct ssc_accel_binding *b, const uint8_t *p, size_
             ++total_ev;
             if (e.msg_id == SSC_MSGID_STD_SENSOR_EVENT) {
                 struct ssc_accel_sample tmp = {0};
-                int rc = decode_accel_one(b, &e, now, &tmp);
+                int rc = decode_accel_one(&pending, &e, now, &tmp);
                 if (rc == SSC_OK) {
                     *o = tmp;
                     ++got_data;
@@ -559,6 +561,7 @@ int ssc_decode_accel_events(struct ssc_accel_binding *b, const uint8_t *p, size_
         }
     }
     if (!seen_suid || !total_ev) {
+        zero(o, sizeof(*o));
         if (b->refused < 0xffffffffu) b->refused++;
         return SSC_E_MALFORMED;
     }
@@ -569,6 +572,7 @@ int ssc_decode_accel_events(struct ssc_accel_binding *b, const uint8_t *p, size_
     }
     if (data_events) *data_events = got_data;
     if (got_data > 0) {
+        b->last_timestamp = pending.last_timestamp;
         if (b->accepted < 0xffffffffu) b->accepted += got_data;
         return SSC_OK;
     }

@@ -152,7 +152,7 @@ fn scrolls(target: Target) -> bool {
 }
 
 fn page_scrolls(target: Target) -> bool {
-    matches!(target, Target::PageBody | Target::PageUpdate | Target::PageRemove)
+    matches!(target, Target::PageBody | Target::PageUpdate | Target::PageRemove | Target::PageVersions | Target::PageVersion(_))
 }
 
 fn format_size(bytes: u64) -> String {
@@ -291,6 +291,11 @@ struct Page {
     content: f32,
     /// Two-tap safeguard on removing an installed app from Store.
     confirm_remove: bool,
+    receipt: Option<github::versions::Receipt>,
+    protected_update: bool,
+    versions: Option<Result<Vec<github::versions::Version>, String>>,
+    versions_loading: bool,
+    confirm_version: Option<usize>,
     /// Scroll-independent vertical hit bands `(target, doc_y0, doc_y1)` for Page rows.
     action_bands: std::cell::RefCell<Vec<(Target, f32, f32)>>,
 }
@@ -308,6 +313,11 @@ impl Page {
             list: fp::scroll::Scroller::new(1.0, 0.0),
             content: 0.0,
             confirm_remove: false,
+            receipt: None,
+            protected_update: false,
+            versions: None,
+            versions_loading: false,
+            confirm_version: None,
             action_bands: std::cell::RefCell::new(Vec::new()),
         }
     }
@@ -467,6 +477,8 @@ enum Target {
     PageAsk,
     PageUpdate,
     PageRemove,
+    PageVersions,
+    PageVersion(usize),
     PageGrip,
     PageBody,
 }
@@ -664,11 +676,18 @@ impl Store {
                 github::WorkerMsg::Catalog(Err(_)) => {
                     self.refreshing = false;
                 }
+                github::WorkerMsg::Versions { key, result } => {
+                    if let Some(page) = self.page.as_mut().filter(|p| p.id == key && p.versions_loading) {
+                        page.versions_loading = false;
+                        page.versions = Some(result);
+                        page.confirm_version = None;
+                    }
+                }
                 github::WorkerMsg::InstallProgress { key, stage } => {
                     self.downloading.insert(key, stage);
                 }
                 github::WorkerMsg::InstallDone(outcome) => match outcome {
-                    github::InstallOutcome::Ok { key, pkg_id } => {
+                    github::InstallOutcome::Ok { key, pkg_id, receipt_saved } => {
                         // (9 Dec, night) one of your own applications: Home's hold menu then offers its
                         // Open source (hold.rs `rows_for` reads `fp.mineApps`)
                         if self.entries.iter().any(|e| e.key == key && e.mine()) {
@@ -678,6 +697,11 @@ impl Store {
                         self.downloading.remove(&key);
                         self.removing.remove(&key);
                         self.no_release.remove(&key);
+                        if let Some(page) = self.page.as_mut().filter(|p| p.id == key) {
+                            page.receipt = if receipt_saved { github::versions::load_receipt(&pkg_id) } else { None };
+                            page.protected_update = github::versions::protected_update(&pkg_id);
+                            page.confirm_version = None;
+                        }
                         self.asked.insert(pkg_id);
                         if key != SHEET_KEY {
                             self.asked.insert(key.clone());
@@ -691,6 +715,7 @@ impl Store {
                         }
                         self.message.clear();
                         self.rebuild_catalog();
+                        if !receipt_saved { self.tell("Installed; source receipt unavailable"); }
                     }
                     github::InstallOutcome::Uninstalled { key, pkg_id } => {
                         self.fetching.remove(&key);
@@ -726,6 +751,12 @@ impl Store {
                         self.removing.remove(&key);
                         if key == SHEET_KEY {
                             self.sheet_busy = false;
+                        }
+                        if let Some(page) = self.page.as_mut().filter(|page| page.id == key) {
+                            if let Some(entry) = self.entries.iter().find(|entry| entry.key == key) {
+                                page.receipt = github::versions::load_receipt(&entry.id);
+                                page.protected_update = github::versions::protected_update(&entry.id);
+                            }
                         }
                         self.message = message;
                     }
@@ -800,6 +831,7 @@ impl Store {
         // Store is seen again)
         self.presses.clear();
         self.on_keys = false;
+        self.keyboard.cancel_emoji_touch();
     }
 
     /// What the list shows: the search's finds, or the chosen kind; on Studio's first page the
@@ -1296,7 +1328,11 @@ impl Store {
         if !entry.installed || !entry.removable || self.fetching.contains_key(&entry.key) {
             return;
         }
-        let Some(repo) = entry.from.as_deref().and_then(github::normalize_repo) else { return };
+        let Some(repo) = self.page_repo(entry) else { return };
+        if self.page.as_ref().is_some_and(|p| p.protected_update) {
+            self.tell("This release supports fresh installs only");
+            return;
+        }
         fp::feel::haptic("press");
         self.fetching.insert(entry.key.clone(), Instant::now());
         self.downloading.insert(entry.key.clone(), github::InstallStage::Checking);
@@ -1329,7 +1365,57 @@ impl Store {
         }
         self.typing = None;
         let from = self.page.as_ref().map_or(W, |p| p.at.value);
-        self.page = Some(Page::new(id, from));
+        let mut page = Page::new(id, from);
+        if let Some(entry) = self.entries.iter().find(|e| e.key == id && e.installed && e.removable) {
+            page.receipt = github::versions::load_receipt(&entry.id);
+            page.protected_update = github::versions::protected_update(&entry.id);
+        }
+        self.page = Some(page);
+    }
+
+    fn page_repo(&self, entry: &Entry) -> Option<String> {
+        entry.from.as_deref().and_then(github::normalize_repo).or_else(|| {
+            self.page.as_ref().filter(|p| p.id == entry.key)
+                .and_then(|p| p.receipt.as_ref()).map(|receipt| receipt.repo.clone())
+        })
+    }
+
+    fn browse_versions(&mut self, entry: &Entry) {
+        if entry.built_in || self.fetching.contains_key(&entry.key) { return; }
+        let Some(repo) = self.page_repo(entry) else { return; };
+        let Some(page) = self.page.as_mut() else { return; };
+        if page.versions_loading { return; }
+        page.confirm_version = None;
+        if matches!(page.versions, Some(Ok(_))) {
+            page.versions = None;
+            return;
+        }
+        page.versions_loading = true;
+        page.versions = None;
+        github::spawn_versions(self.worker_tx.clone(), entry.key.clone(), repo, entry.id.clone());
+    }
+
+    fn select_version(&mut self, entry: &Entry, at: usize) {
+        if entry.built_in || self.fetching.contains_key(&entry.key) { return; }
+        let Some(repo) = self.page_repo(entry) else { return; };
+        let Some(page) = self.page.as_mut() else { return; };
+        if entry.installed && (!entry.removable || page.protected_update) {
+            return;
+        }
+        let Some(version) = page.versions.as_ref().and_then(|r| r.as_ref().ok()).and_then(|v| v.get(at)).cloned() else { return; };
+        if repo != version.repo { return; }
+        if page.confirm_version != Some(at) {
+            page.confirm_version = Some(at);
+            fp::feel::haptic("tick");
+            return;
+        }
+        page.confirm_version = None;
+        self.fetching.insert(entry.key.clone(), Instant::now());
+        self.downloading.insert(entry.key.clone(), github::InstallStage::Checking);
+        github::spawn_version_install(
+            self.worker_tx.clone(), entry.key.clone(), entry.id.clone(),
+            entry.title.clone(), entry.installed, version,
+        );
     }
 
     /// Send the page away to the right, with the speed of the finger that drew it back if one did.
@@ -1396,6 +1482,7 @@ impl Store {
 
     fn input(&mut self, key: Key) {
         let Some(field) = self.typing else { return };
+        if self.keyboard.emoji_search_input(key) { return; }
         if key == Key::Go {
             // "search" and "done" both put the keyboard away; the sheet's own key hands over
             self.typing = None;
@@ -1419,6 +1506,9 @@ impl Store {
 
     fn tap(&mut self, target: Target) {
         self.message.clear();
+        if !matches!(target, Target::PageVersion(_)) {
+            if let Some(page) = &mut self.page { page.confirm_version = None; }
+        }
         // a touch anywhere else on the screen takes the caret out of the search field
         if self.typing == Some(Field::Search) && !matches!(target, Target::Search | Target::Clear) {
             self.typing = None;
@@ -1520,6 +1610,12 @@ impl Store {
                     self.update_installed(&entry);
                 }
             }
+            Target::PageVersions => {
+                if let Some(entry) = self.page_entry().cloned() { self.browse_versions(&entry); }
+            }
+            Target::PageVersion(at) => {
+                if let Some(entry) = self.page_entry().cloned() { self.select_version(&entry, at); }
+            }
             Target::PageRemove => {
                 let Some(entry) = self.page_entry().cloned() else { return };
                 if !entry.installed || !entry.removable || self.fetching.contains_key(&entry.key) {
@@ -1605,13 +1701,13 @@ impl Store {
                 }
                 let target = self.hit(x, y);
                 // (in Studio a row is pressed too: its tile a step deeper)
-                self.pressed = (matches!(target, Target::RowKey(_) | Target::Build | Target::Add | Target::SheetKey | Target::SheetCancel | Target::Ask | Target::Dismiss | Target::PageBack | Target::PageGet | Target::PageAsk | Target::PageUpdate | Target::PageRemove)
+                self.pressed = (matches!(target, Target::RowKey(_) | Target::Build | Target::Add | Target::SheetKey | Target::SheetCancel | Target::Ask | Target::Dismiss | Target::PageBack | Target::PageGet | Target::PageAsk | Target::PageUpdate | Target::PageRemove | Target::PageVersions | Target::PageVersion(_))
                     || (studio_on() && matches!(target, Target::Row(_) | Target::Yours)))
                 .then_some(target);
                 // only a key that does something answers a touch
                 let busy = match target {
                     Target::RowKey(i) => self.results().get(i).is_some_and(|e| self.state(e) == KeyState::Busy),
-                    Target::PageGet | Target::PageUpdate | Target::PageRemove => {
+                    Target::PageGet | Target::PageUpdate | Target::PageRemove | Target::PageVersions | Target::PageVersion(_) => {
                         self.page_entry().is_some_and(|e| self.fetching.contains_key(&e.key) || self.state(e) == KeyState::Busy)
                     }
                     _ => false,
@@ -2021,7 +2117,9 @@ impl Store {
         let keys = self.keyboard.next_tick().filter(|_| self.typing.is_some()).map(|at| at.saturating_duration_since(now));
         // a notice that stands wakes the screen when it is time for it to go
         let notice = self.notice.as_ref().and_then(|(_, _, n)| n.due(now)).filter(|_| held_ms().is_none());
-        let worker = (self.refreshing || !self.downloading.is_empty()).then_some(Duration::from_millis(60));
+        let worker = (self.refreshing || !self.downloading.is_empty()
+            || self.page.as_ref().is_some_and(|page| page.versions_loading))
+            .then_some(Duration::from_millis(60));
         // a press held back in the list, or a quick tap waiting for its flash to be over
         let held = self.held.wait(now);
         [keys, notice, worker, held].into_iter().flatten().min()
@@ -2436,7 +2534,7 @@ impl Store {
         }
         y += layout::STACK_MD;
         // fetched, size, version: size is real for Store/Agent-installed apps (`installed` list);
-        // fetched and version remain the design's missing-value dash on the handset.
+        // fetched and version remain the design's missing-value dash without trusted live installed metadata.
         let fact_w = (FULL - 2.0 * layout::SEAM) / 3.0;
         let size_val = entry.installed_bytes.map(format_size);
         for (i, label) in ["fetched", "size", "version"].iter().enumerate() {
@@ -2472,13 +2570,37 @@ impl Store {
         if !rows.is_empty() {
             y = *parts::list(cv, f, x, y, FULL, &rows, None).last().unwrap_or(&y);
         }
+        let page = self.page.as_ref();
+        let receipt = page.and_then(|p| p.receipt.as_ref());
+        if let Some(receipt) = receipt {
+            let wrap = |text: &str| {
+                text.as_bytes().chunks(20).map(|part| std::str::from_utf8(part).unwrap_or("")).collect::<Vec<_>>().join("\n")
+            };
+            let mut provenance = vec![
+                Row::new("Release").caption(format!("{} · {}", receipt.repo, receipt.version)),
+                Row::new("Source commit").caption(receipt.commit.as_deref().map(wrap).unwrap_or_else(|| "Unavailable".into())),
+                Row::new(if receipt.verified { "Verified SHA-256" } else { "Downloaded SHA-256" }).caption(wrap(&receipt.digest)),
+                Row::new("Artifact size").value(format_size(receipt.bytes)),
+            ];
+            if receipt.fresh_only {
+                provenance.push(Row::new("Fresh installs only").caption("Updating could lose access to app data"));
+            }
+            y += layout::STACK_MD;
+            y = parts::group_label(cv, f, "Last Store install", x, y, FULL);
+            y = *parts::list(cv, f, x, y, FULL, &provenance, None).last().unwrap_or(&y);
+        }
+        if receipt.is_none() && page.is_some_and(|p| p.protected_update) {
+            y += layout::STACK_MD;
+            let rows = [Row::new("Fresh installs only").caption("Updating could lose access to app data")];
+            y = *parts::list(cv, f, x, y, FULL, &rows, None).last().unwrap_or(&y);
+        }
         let mut action_targets = Vec::new();
         let mut action_rows = Vec::new();
         if entry.installed && entry.removable {
             let busy = self.fetching.contains_key(&entry.key);
             let removing = self.removing.contains(&entry.key);
             let armed = self.page.as_ref().is_some_and(|p| p.confirm_remove);
-            if entry.from.as_deref().and_then(github::normalize_repo).is_some() {
+            if self.page_repo(entry).is_some() && !page.is_some_and(|p| p.protected_update) {
                 let word = if busy && !removing { "Updating…" } else { "Update" };
                 action_targets.push(Target::PageUpdate);
                 action_rows.push(Row::new(word).icon("refresh"));
@@ -2496,6 +2618,38 @@ impl Store {
                 r = r.caption("Removes this application and its data");
             }
             action_rows.push(r);
+        }
+        if !entry.built_in && self.page_repo(entry).is_some() {
+            let word = if page.is_some_and(|p| p.versions_loading) { "Checking versions…" }
+                else if page.is_some_and(|p| matches!(p.versions, Some(Ok(_)))) { "Hide versions" }
+                else { "Browse versions" };
+            action_targets.push(Target::PageVersions);
+            action_rows.push(Row::new(word).icon("download"));
+            if let Some(page) = page {
+                match &page.versions {
+                    Some(Ok(versions)) if versions.is_empty() => {
+                        action_targets.push(Target::PageBody);
+                        action_rows.push(Row::new("No pinned releases yet").caption("A release needs a published SHA-256"));
+                    }
+                    Some(Ok(versions)) => {
+                        for (at, version) in versions.iter().enumerate() {
+                            let locked = entry.installed && page.protected_update;
+                            let action = if locked { "Fresh installs only" }
+                                else if page.confirm_version == Some(at) {
+                                    if entry.installed { "Tap again to replace app" } else { "Tap again to install" }
+                                } else { "Install version" };
+                            let caption = format!("{} · {} · {}", action, &version.commit[..12], format_size(version.asset.size));
+                            action_targets.push(if locked { Target::PageBody } else { Target::PageVersion(at) });
+                            action_rows.push(Row::new(format!("Release {}", version.tag)).caption(caption));
+                        }
+                    }
+                    Some(Err(message)) => {
+                        action_targets.push(Target::PageBody);
+                        action_rows.push(Row::new("Couldn’t browse versions").caption(message));
+                    }
+                    None => {}
+                }
+            }
         }
         let mut bands = Vec::new();
         if !action_rows.is_empty() {
@@ -3413,12 +3567,27 @@ mod tests {
         let _ = s.worker_tx.send(github::WorkerMsg::InstallDone(github::InstallOutcome::Ok {
             key: SHEET_KEY.into(),
             pkg_id: "hypernova".into(),
+            receipt_saved: true,
         }));
         assert!(s.poll_worker());
         assert!(!s.sheet_open);
         assert!(!s.sheet_busy);
         assert!(s.address.is_empty());
         assert!(s.message.is_empty());
+    }
+
+    #[test]
+    fn installed_without_receipt_reports_success_and_missing_provenance() {
+        let mut s = store();
+        s.show_sheet();
+        s.sheet_busy = true;
+        let _ = s.worker_tx.send(github::WorkerMsg::InstallDone(github::InstallOutcome::Ok {
+            key: SHEET_KEY.into(), pkg_id: "hypernova".into(), receipt_saved: false,
+        }));
+        assert!(s.poll_worker());
+        assert!(!s.sheet_busy);
+        assert!(!s.sheet_open);
+        assert_eq!(s.message, "Installed; source receipt unavailable");
     }
 
     #[test]
@@ -3446,9 +3615,10 @@ mod tests {
         s.page.as_mut().unwrap().scroll = scroll;
 
         let bands = s.page.as_ref().unwrap().action_bands.borrow().clone();
-        assert_eq!(bands.len(), 2);
+        assert_eq!(bands.len(), 3);
         assert_eq!(bands[0].0, Target::PageUpdate);
         assert_eq!(bands[1].0, Target::PageRemove);
+        assert_eq!(bands[2].0, Target::PageVersions);
         let update_y = (bands[0].1 + bands[0].2) / 2.0 - scroll;
         let remove_y = (bands[1].1 + bands[1].2) / 2.0 - scroll;
         assert_eq!(s.hit(180.0, update_y), Target::PageUpdate);
@@ -3478,4 +3648,51 @@ mod tests {
         assert!(s.page.as_ref().unwrap().action_bands.borrow().is_empty());
         assert_eq!(format_size(26_214_400), "25.0 MB");
     }
+    #[test]
+    fn version_selection_is_explicit_and_protected_updates_are_disabled() {
+        let mut s = store();
+        s.page = Some(Page::new("skybreak", 0.0));
+        s.page.as_mut().unwrap().versions_loading = true;
+        assert_eq!(s.wait(), Some(Duration::from_millis(60)), "version loading wakes the redraw loop");
+        let mut cv = Canvas::new(violet::W, violet::H);
+        let f = Typography::load();
+        let entry = s.page_entry().unwrap().clone();
+        s.draw_page(&mut cv, &f, &entry, 0.0);
+        assert!(!s.page.as_ref().unwrap().action_bands.borrow().iter().any(|band| band.0 == Target::PageVersion(0)));
+        let version = github::versions::Version {
+            repo: "nskpaun/skybreak-arena".into(), tag: "v1".into(), commit: "a".repeat(40),
+            asset: github::ReleaseAsset {
+                name: "app-aarch64.elf".into(), url: "https://example.com/app.elf".into(),
+                size: 100, kind: github::AssetKind::Elf, tag: Some("v1".into()),
+                digest: Some("b".repeat(64)), policy: None,
+            },
+        };
+        let _ = s.worker_tx.send(github::WorkerMsg::Versions {
+            key: "another".into(), result: Ok(vec![version.clone()]),
+        });
+        assert!(s.poll_worker());
+        assert!(s.page.as_ref().unwrap().versions.is_none());
+        assert_eq!(s.wait(), Some(Duration::from_millis(60)), "an unrelated result cannot stop polling");
+        let _ = s.worker_tx.send(github::WorkerMsg::Versions {
+            key: "skybreak".into(), result: Ok(vec![version]),
+        });
+        assert!(s.poll_worker());
+        assert!(!s.page.as_ref().unwrap().versions_loading);
+        s.draw_page(&mut cv, &f, &entry, 0.0);
+        assert!(s.page.as_ref().unwrap().action_bands.borrow().iter().any(|band| band.0 == Target::PageVersion(0)),
+            "the result renders a selectable release on the next frame without any touch");
+        s.select_version(&entry, 0);
+        assert_eq!(s.page.as_ref().unwrap().confirm_version, Some(0));
+        assert!(!s.fetching.contains_key("skybreak"), "first tap cannot install");
+        s.tap(Target::PageBody);
+        assert_eq!(s.page.as_ref().unwrap().confirm_version, None);
+        let mut installed = entry;
+        installed.installed = true;
+        installed.removable = true;
+        s.page.as_mut().unwrap().protected_update = true;
+        s.select_version(&installed, 0);
+        assert_eq!(s.page.as_ref().unwrap().confirm_version, None);
+        assert!(!s.fetching.contains_key("skybreak"));
+    }
+
 }

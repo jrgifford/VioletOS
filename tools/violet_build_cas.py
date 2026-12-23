@@ -110,7 +110,8 @@ def apfs_clone_tree(src, dst):
         shutil.rmtree(tmp)
     try:
         if os.uname().sysname == "Darwin":
-            rc = subprocess.run(["cp", "-Rc", str(src), str(tmp)], stderr=subprocess.DEVNULL).returncode
+            # /bin/cp: a GNU cp first on PATH does not know -c, and every clone would become a full copy.
+            rc = subprocess.run(["/bin/cp", "-Rc", str(src), str(tmp)], stderr=subprocess.DEVNULL).returncode
             if rc != 0:
                 if tmp.exists():
                     shutil.rmtree(tmp)

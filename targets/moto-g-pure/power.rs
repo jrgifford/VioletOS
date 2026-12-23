@@ -471,7 +471,11 @@ pub fn measure_khz(runs: u32) -> u32 {
         let mut x: usize = 0;
         for _ in 0..1024 {
             unsafe {
-                core::arch::asm!(".rept 64", "add {x}, {x}, #1", ".endr", x = inout(reg) x, options(nomem, nostack));
+                // Sixty-four adds written out, not `.rept 64`: LLVM sizes inline assembly by its
+                // lines, and in Thumb a short branch it placed around three lines cannot span
+                // the 256 bytes they assemble to ("out of range pc-relative fixup value").
+                macro_rules! x4 { ($s:expr) => { concat!($s, $s, $s, $s) } }
+                core::arch::asm!(x4!(x4!(x4!("add {x}, {x}, #1\n"))), x = inout(reg) x, options(nomem, nostack));
             }
         }
         core::hint::black_box(x);

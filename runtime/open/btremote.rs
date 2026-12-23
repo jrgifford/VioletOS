@@ -43,12 +43,28 @@ mod wire {
     const SLOT: u32 = 19;
     const WINDOW_VA: usize = 0x091a_0000;
     pub struct Wire;
+    #[cfg(not(no_bluetooth))]
     impl super::Link for Wire {
         fn call(&mut self, m: Message) -> Message {
             m.call(SLOT)
         }
         fn window(&mut self) -> &mut [u8] {
             unsafe { core::slice::from_raw_parts_mut(WINDOW_VA as *mut u8, WINDOW) }
+        }
+    }
+    /// An image built without the Bluetooth service (VIOLET_NO_BLUETOOTH=1,
+    /// image/packages/build.py): the supervisor granted no endpoint in SLOT
+    /// and mapped no window, so neither is touched. Every request is
+    /// answered ENETDOWN here, which callers already take as "the service
+    /// does not answer": the controller reads as off and opens fail.
+    #[cfg(no_bluetooth)]
+    impl super::Link for Wire {
+        fn call(&mut self, _: Message) -> Message {
+            let _ = (SLOT, WINDOW_VA, WINDOW);
+            super::proto::answer(Err(super::proto::ENETDOWN))
+        }
+        fn window(&mut self) -> &mut [u8] {
+            &mut []
         }
     }
     pub fn with<R>(f: impl FnOnce(&mut dyn super::Link) -> R) -> R {

@@ -203,12 +203,12 @@ enum { GPU = FINGERPRINT + 1, OPEN_SLOT_GPU = 28, GPU_SLOT_IRQ = 2,
        GPU_OPEN_PAGES = 16, GPU_MMIO_VA = 0x0a000000, GPU_DRAM_VA = 0x10000000 };
 // The launcher, watchdog, Runtime and catalog apps end below their two-page
 // stack at 0x13e000. The Open Runtime's stack is at OPEN_STACK_TOP instead, so
-// its image may run on up to 0x1b0000 (704 KiB), still below its IPC buffer
+// its image may run on up to 0x1c0000 (768 KiB), still below its IPC buffer
 // at 0x200000; nothing else of it is mapped there. The services (own_stack)
 // keep their stacks out of the image too, and get 512 KiB (SERVICE_WINDOW,
 // also the most a USB upload may be: only Radio and USB Diagnostics are
 // uploaded, never the Open Runtime).
-enum { OPEN_WINDOW = 0xb0000, SERVICE_WINDOW = 0x80000 };
+enum { OPEN_WINDOW = 0xc0000, SERVICE_WINDOW = 0x80000 };
 // Display's capabilities beside its endpoint (services/display/process.rs),
 // and the badge Touch's signal reaches it with (handset). Display's thread
 // has a notification of its own bound to it: the timekeeper's deadlines and
@@ -552,8 +552,13 @@ static bool parse(const struct archive *a, unsigned limit) {
   if (VM_AARCH64 && found[OPEN_RT] && !found[NET])
     return false;
   // Nor without the Bluetooth service, which holds its HCI and the host (services/bluetooth).
+  // A VIOLET_NO_BLUETOOTH=1 image has none by design (targets/moto-g-pure/build64.py):
+  // nobody maps the HCI pages, and its Open Runtime answers for the service
+  // itself (runtime/open/btremote.rs, cfg no_bluetooth).
+#ifndef VIOLET_NO_BLUETOOTH
   if (VM_AARCH64 && found[OPEN_RT] && !found[BT])
     return false;
+#endif
   // Nor without the file bridge, which holds its /data (services/files).
   if (VM_AARCH64 && found[OPEN_RT] && !found[FILES])
     return false;
@@ -1210,12 +1215,16 @@ extern unsigned volume_load(void *destination);
 extern bool volume_commit(const void *data, unsigned length, unsigned active);
 extern bool volume_reject(unsigned active);
 static unsigned volume_bank;
-// The largest catalog this supervisor boots or composes: 1.4375 MiB on the
-// handset (image/packages/package_format.py HANDSET_LIMIT, catalog_volume.rs)
-// and QEMU (its staged and installed windows are 2 MiB, below);
-// Fogona has its own catalog bound and mapping in fogona_supervisor.h.
-#if defined(VIOLET_MOTO) || (defined(VIOLET_QEMU) && !defined(VIOLET_FOGONA))
+// The largest installed catalog this supervisor boots or composes: 1.4375 MiB
+// on the handset, 1.9375 MiB on QEMU, whose staged and installed windows are
+// 2 MiB, below (image/packages/package_format.py HANDSET_LIMIT and QEMU_LIMIT,
+// catalog_volume.rs); Fogona has its own bound and mapping in
+// fogona_supervisor.h. The factory catalog is in this image and may be larger
+// (package_format.py FACTORY_LIMIT).
+#if defined(VIOLET_MOTO)
 enum { CATALOG_LIMIT = 0x170000 };
+#elif defined(VIOLET_QEMU) && !defined(VIOLET_FOGONA)
+enum { CATALOG_LIMIT = 0x1f0000 };
 #else
 enum { CATALOG_LIMIT = 1 << 20 };
 #endif
@@ -2231,8 +2240,7 @@ static void wire(void) {
 #endif
   report = device(0, 0x49300000, 0x09100000, 12);
 #if VM_AARCH64
-  // 2 MiB windows, so a catalog may be as large as the handset's
-  // (CATALOG_LIMIT); tools/run.py loads the staged and previous catalogs
+  // 2 MiB windows, for a catalog up to CATALOG_LIMIT; tools/run.py loads the staged and previous catalogs
   // and the inbox at these addresses. The inbox holds one package.
   const struct archive *staged = device(0, 0x49400000, 0x09400000, 21);
   const struct archive *previous = device(0, 0x49600000, 0x09600000, 21);

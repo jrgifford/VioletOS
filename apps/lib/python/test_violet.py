@@ -48,6 +48,23 @@ class Violet(unittest.TestCase):
             inked = sum(pixel(s, x, y) != violet.BACKGROUND & 0xFFFFFF for x in range(40, 40 + w) for y in range(300, 360))
             self.assertGreater(inked, 100)
 
+    def test_color_emoji_share_the_text_advance_and_preserve_sequences(self):
+        old = violet._faces
+        try:
+            face = violet._Face(48, False, 44, -4)
+            face.glyphs["?"] = (24, 0, 0, 0, 0, 0)
+            violet._faces = [face]
+            s = violet.Screen()
+            s.fill(violet.WHITE)
+            sequence = "😀👨‍👩‍👧‍👦🇺🇸❤️"
+            self.assertEqual(violet.text_width(sequence, 48), 192)
+            self.assertEqual(s.text(12, 80, sequence, 48), 192)
+            colors = {pixel(s, x, y) for x in range(12, 204) for y in range(80, 128)}
+            self.assertGreater(len(colors), 8)
+            self.assertEqual(list(violet._emoji_units("©©️⚙︎"))[0], "©")
+        finally:
+            violet._faces = old
+
     def test_events_and_home_taps(self):
         os.environ["VIOLET_FAKE_EVENTS"] = "100,113;300,700"
         s = violet.Screen()

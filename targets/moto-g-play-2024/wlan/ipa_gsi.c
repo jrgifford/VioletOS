@@ -1,4 +1,7 @@
 #include "ipa_gsi.h"
+#ifdef FOGONA_METER
+extern int fg_admit_ip(uint32_t len, int tx);
+#endif
 #include "memory.h"
 #include <string.h>
 
@@ -1698,6 +1701,12 @@ static void handle_qmap_rx_frame(const uint8_t *raw, uint16_t len)
             s_ipa.stats.rx_drops++;
             continue;
         }
+#ifdef FOGONA_METER
+        if (!fg_admit_ip(qf.payload_len, 0)) {
+            s_ipa.stats.rx_drops++;
+            continue;
+        }
+#endif
         rc = s_ipa.rx_cb ? s_ipa.rx_cb(qf.mux_id, qf.payload, qf.payload_len)
                          : cell_netif_rx_l3(qf.mux_id, qf.payload, qf.payload_len);
         if (rc < 0) {
@@ -2712,6 +2721,10 @@ int fg_cell_qmap_tx(uint8_t mux_id, const uint8_t *ip_pkt, uint16_t len)
                            s_ipa.tx_stage, FG_IPA_BUF_STRIDE, &qlen) < 0) {
         return -1;
     }
+#ifdef FOGONA_METER
+    /* Reserve before handing a datagram to hardware, even if submission fails. */
+    if (!fg_admit_ip(len, 1)) return -2;
+#endif
     buf_slot = s_ipa.tx_buf_seq;
     ipa_dma_copy_to_dev(tx_slot_virt(buf_slot), s_ipa.tx_stage, qlen);
     rc = commit_tx_tre(qlen, buf_slot);

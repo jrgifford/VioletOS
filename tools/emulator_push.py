@@ -27,46 +27,56 @@ BLOCK = 65536
 
 
 def _wait(m, serial, timeout):
-    end = time.time() + timeout
-    while time.time() < end:
-        done, result = struct.unpack_from("<II", m, 4)
+    end = time.monotonic() + timeout
+    while time.monotonic() < end:
+        done, result = struct.unpack("<II", m[4:12])
         if done == serial:
             return result == 0
         time.sleep(0.002)
     raise TimeoutError("the Open Runtime did not take the block")
 
 
+def push_memory(m, name, data, progress=None, first_timeout=600):
+    """Push through a slice-addressable install mailbox (mmap or Windows QEMU RAM)."""
+    encoded = name.encode()
+    if not encoded or len(encoded) >= 192:
+        raise ValueError("invalid install name")
+    offset = 0
+    blocks = [data[i:i + BLOCK] for i in range(0, len(data), BLOCK)]
+    blocks.append(b"")  # EOF commits the file
+    for n, block in enumerate(blocks):
+        timeout = first_timeout if n == 0 else 60
+        deadline = time.monotonic() + timeout
+        while True:
+            serial, acknowledged = struct.unpack("<II", m[0:8])
+            if serial == acknowledged:
+                break
+            if time.monotonic() >= deadline:
+                raise TimeoutError("guest install mailbox is busy")
+            time.sleep(0.002)
+        if block:
+            m[0x1000:0x1000 + len(block)] = block
+        header = struct.pack("<II", offset, len(block)) + encoded + b"\0"
+        m[16:216] = header.ljust(200, b"\0")
+        # Publish the serial after the header and payload; on Windows remote
+        # process writes are synchronous (the memory adapter's flush is a no-op).
+        m.flush()
+        time.sleep(.001)
+        serial = (serial + 1) & 0xFFFFFFFF
+        m[0:4] = struct.pack("<I", serial)
+        if not _wait(m, serial, timeout):
+            return False
+        offset += len(block)
+        if progress:
+            progress(offset, len(data))
+    return True
+
+
 def push(ram_path, name, data, progress=None, first_timeout=600):
     """Send `data` (bytes) under `name`, block by block. True on success."""
-    encoded = name.encode()
-    if len(encoded) >= 192:
-        raise ValueError("name too long")
     with open(ram_path, "r+b") as f:
-        m = mmap.mmap(f.fileno(), 0x11000, offset=WINDOW)
-        try:
-            offset, blocks = 0, [data[i:i + BLOCK] for i in range(0, len(data), BLOCK)]
-            # A bundle ends with an empty block (the commit); a /data file too.
-            blocks.append(b"")
-            for n, block in enumerate(blocks):
-                m[0x1000:0x1000 + len(block)] = block
-                header = struct.pack("<II", offset, len(block)) + encoded + b"\0"
-                m[16:16 + 200] = header.ljust(200, b"\0")
-                # The guest's CPUs are other threads on this Mac, whose stores
-                # can be seen out of order: the block and header must be there
-                # before the serial says so (msync, then a moment).
-                m.flush()
-                time.sleep(0.001)
-                serial = (struct.unpack_from("<I", m, 0)[0] + 1) & 0xFFFFFFFF
-                struct.pack_into("<I", m, 0, serial)
-                # The first block waits for the system to be up.
-                if not _wait(m, serial, first_timeout if n == 0 else 60):
-                    return False
-                offset += len(block)
-                if progress:
-                    progress(offset, len(data))
-            return True
-        finally:
-            m.close()
+        with mmap.mmap(f.fileno(), 0x11000, offset=WINDOW) as m:
+            return push_memory(m, name, data, progress, first_timeout)
 
 
 def main():

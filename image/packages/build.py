@@ -302,6 +302,19 @@ def components(repo, out, cc, common, incs, rustc, objects, only=None, selected=
     # Open Runtime runs the HCI multiplexer and the host itself.
     if arch == "aarch32":
         manifest = [item for item in manifest if item["name"] not in ("net", "bluetooth", "files")]
+    # VIOLET_NO_BLUETOOTH=1 (the 64-bit Moto G Pure, targets/moto-g-pure/build64.py):
+    # an image without the Bluetooth service, to fit the catalog limit. Its
+    # Open Runtime is built to answer for the missing service (cfg no_bluetooth).
+    no_bluetooth = os.environ.get("VIOLET_NO_BLUETOOTH") == "1"
+    if no_bluetooth:
+        if arch != "aarch64" or target != "moto":
+            sys.exit("VIOLET_NO_BLUETOOTH=1 is for the 64-bit Moto G Pure image (make moto) only")
+        manifest = [item for item in manifest if item["name"] != "bluetooth"]
+    # VIOLET_OPEN_OPT=z builds the Open Runtime for size where it is built for
+    # speed by default (the 64-bit Moto G Pure, below).
+    open_opt = os.environ.get("VIOLET_OPEN_OPT", "")
+    if open_opt not in ("", "s", "z"):
+        sys.exit("VIOLET_OPEN_OPT is s (speed and size) or z (size)")
     if selected is not None:
         manifest = [item for item in manifest if item["name"] in selected]
     # Components a measurement image leaves out to make room in QEMU's 1 MiB
@@ -342,6 +355,7 @@ def components(repo, out, cc, common, incs, rustc, objects, only=None, selected=
             "VIOLET_ARCH", "VIOLET_BUILD_EPOCH", "VIOLET_LOOP_METER", "VIOLET_FOGONA_BEAM",
             "VIOLET_PHONE_BAND", "VIOLET_DISPLAY_OVERLAY", "VIOLET_SENTINEL_FAULT",
             "VIOLET_TEST_FAULT", "VIOLET_RELEASE", "VIOLET_CORES", "VIOLET_RELEASE_PARITY",
+            "VIOLET_NO_BLUETOOTH", "VIOLET_OPEN_OPT",
         )
     }
     for env_file_var in ("VIOLET_GLYPHS_RS", "VIOLET_FIRMWARE_RS", "VIOLET_CATALOG_VOLUME_RS"):
@@ -427,6 +441,7 @@ def components(repo, out, cc, common, incs, rustc, objects, only=None, selected=
             "--crate-type=staticlib",
             "--target=" + violet_arch.rust_target(),
             "-Cpanic=abort",
+            f"-Copt-level={open_opt}" if name == "open" and open_opt else
             "-Copt-level=s" if name == "open" and arch == "aarch64" and target == "moto" else
             "-Copt-level=z" if name in ("open", "sentinel", "procmgr", "net", "bluetooth", "files")
             # Preview draws the full handset overlay. Use the same size profile as
@@ -439,6 +454,7 @@ def components(repo, out, cc, common, incs, rustc, objects, only=None, selected=
             *(["--cfg", "preserve_plain_volume"] if name == "storage" and target == "fogona" else []),
             *(["--cfg", "files_bridge"] if name == "files" else []),
             *(["--cfg", "open_runtime"] if name == "open" else []),
+            *(["--cfg", "no_bluetooth"] if name == "open" and no_bluetooth else []),
             *(["--cfg", "small_catalog"] if target == "qemu" and arch == "aarch32" and name in ("open", "display") else []),
             *(["--cfg", "loop_meter"] if name == "open" and env_snapshot.get("VIOLET_LOOP_METER") == "1" else []),
             *(["--cfg", "heap_free"] if name == "procmgr" else []),
@@ -698,9 +714,8 @@ def components(repo, out, cc, common, incs, rustc, objects, only=None, selected=
         list(pool.map(_build_component, selected_items))
     if only:
         return
-    from package_format import HANDSET_LIMIT, catalog_limit, pack
+    from package_format import factory_limit, pack
 
-    factory_limit = 0x1d0000 if target == "fogona" else catalog_limit(target, arch)
     (out / "catalog.bin").write_bytes(
-        pack([(dest / (n + ".vpk")).read_bytes() for n in names], limit=factory_limit, arch=arch)
+        pack([(dest / (n + ".vpk")).read_bytes() for n in names], limit=factory_limit(target, arch), arch=arch)
     )

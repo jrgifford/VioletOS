@@ -1,3 +1,5 @@
+#[path = "meter.rs"]
+mod meter;
 #[path = "scan.rs"]
 mod scan;
 #[path = "../../moto-g-pure/station.rs"]
@@ -414,10 +416,17 @@ impl Radio {
 
     fn sync_cellular(&mut self) {
         unsafe {
+            if let Some(mode) = meter::transition() { fg_cell_set_enabled(mode); }
             fg_cell_qmi_poll();
             let gen = fg_cell_bearer_generation();
             let mut st: FgCellQmiStatus = c_zero_init();
             let have_st = fg_cell_qmi_status(&mut st) != 0;
+            if have_st && meter::stop_if_full(st.enabled == 1) {
+                fg_cell_set_enabled(0);
+                cell_netif_close();
+                cell_netif_sync_route((self.connected != 0 && station_net_has_address() != 0) as i32, 0);
+                return;
+            }
             if !self.available || (have_st && st.state == 6) {
                 if cell_netif_is_online() != 0 {
                     cell_netif_close();
@@ -445,8 +454,9 @@ impl Radio {
         }
         if m.op == EXECUTE {
             match m.value {
+                CELL_CMD_METER => return meter::command(m),
                 CELL_CMD_SET_ENABLED if m.arg <= 2 => {
-                    unsafe { fg_cell_set_enabled(m.arg as i32) };
+                    unsafe { fg_cell_set_enabled(meter::enable(m.arg) as i32) };
                     self.sync_cellular();
                     return Message::result(m.arg);
                 }

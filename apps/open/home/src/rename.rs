@@ -125,6 +125,7 @@ impl Rename {
     pub fn typed(&mut self, keys: Vec<Key>) -> (bool, Done) {
         let mut changed = false;
         for k in keys {
+            if self.keyboard.emoji_search_input(k) { changed = true; continue; }
             match k {
                 Key::Go => return (changed, Done::Saved),
                 Key::Back if self.chosen => {
@@ -132,7 +133,7 @@ impl Rename {
                     self.text.clear();
                     changed = true;
                 }
-                Key::Char(_) | Key::Typed(_) | Key::Space if self.chosen => {
+                Key::Char(_) | Key::Typed(_) | Key::Emoji(_) | Key::Space if self.chosen => {
                     self.chosen = false;
                     self.text.clear();
                     changed |= self.keyboard.press(k, &mut self.text, MAX);

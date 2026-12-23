@@ -70,6 +70,24 @@ pub fn reset() {
 pub fn call(m: Message) -> Message {
     let r = m.call(SLOT_DISPLAY);
     with(|s| s.word = r.value);
+    if m.key == SCREEN_SYNC && r.op == OK && r.arg & EV_PROMPT_GONE != 0 {
+        let gone = u32::from_le_bytes(r.data[16..20].try_into().unwrap());
+        if gone != 0 {
+            with(|s| {
+                if s.asked.is_some_and(|(pid, _)| pid == gone) {
+                    s.asked = None;
+                    s.consent.cancel(gone);
+                }
+                if s.screen_prompt.as_ref().is_some_and(|(pid, _, _)| *pid == gone) {
+                    s.screen_prompt = None;
+                }
+                if s.bt_up == Some(gone) {
+                    s.bt_up = None;
+                    s.other_answer = Some((gone, false));
+                }
+            });
+        }
+    }
     r
 }
 /// trusted_ui.rs `boot`: Display reads the key block.
@@ -506,7 +524,7 @@ impl Runtime {
             let _ = self.fs.unlink("/tmp/.agent-screen", false);
         }
         // ui_prompt
-        let (want, asked) = with(|s| (s.consent.prompt.as_ref().map(|p| (p.pid, p.cap.0)), s.asked));
+        let (want, asked) = with(|s| (s.consent.prompt.as_ref().map(|p| (p.pid, p.cap.display_word())), s.asked));
         if want != asked {
             if let Some((pid, _)) = with(|s| s.asked.take()) {
                 call(Message::new(EXECUTE, SCREEN_PROMPT, 0).with_arg(pid));

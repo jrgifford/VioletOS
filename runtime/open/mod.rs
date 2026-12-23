@@ -5,6 +5,8 @@
 //! map memory on demand. Built-in apps keep using Runtime, which knows this
 //! process as client 9 (OPEN_APPS).
 pub mod abi;
+#[cfg(target_os = "none")]
+mod credential_runtime;
 #[cfg(target_arch = "aarch64")]
 pub mod abi64;
 /// What differs between AArch32 and AArch64 (runtime/arch), pure code.
@@ -21,6 +23,7 @@ pub mod data;
 #[cfg(any(moto_board, fogona_board))]
 pub mod display;
 pub mod device;
+mod usb_serial;
 pub mod gpu;
 /// Open apps' PCM streams mixed into Audio's ring.
 pub mod pcmmix;
@@ -2350,6 +2353,13 @@ impl Runtime {
             self.stats.step(3, t0.wrapping_sub(w));
         }
         self.wifi.tick(&self.fs, t0, timesync::wall_ns(t0) / 1_000_000_000);
+        #[cfg(fogona_board)]
+        if self.wifi.meter_due(t0) {
+            let utc = (timesync::wall_ns(t0) / 1_000_000_000) as i64;
+            let city = self.setting("time.city").and_then(|v| v.trim().parse().ok()).unwrap_or(0);
+            let day = ((utc + tz::offset_secs(city, utc)) / 86400) as u32;
+            self.wifi.tick_meter(&mut self.fs, t0, day, timesync::synced());
+        }
         // Bluetooth sharing (hci.rs): its own clean-up after an app closed.
         hci::tick();
         // The Bluetooth host (btlink.rs): HCI both ways, bonds, HID input.
@@ -2366,6 +2376,11 @@ impl Runtime {
         self.publish_clock();
         self.usb_requests();
         self.usb_installs();
+        if let Some(pid) = usb_serial::owner() {
+            if !self.foreground.is_some_and(|i| self.serial_in_front(i, pid) && !self.quarantined(i) && self.holds(i, policy::Cap::UsbSerial)) {
+                usb_serial::revoke();
+            }
+        }
         self.hotswap_poll(t0);
         self.overlay_poll(t0);
         // (A large bundle found at start is hashed a window at a time as

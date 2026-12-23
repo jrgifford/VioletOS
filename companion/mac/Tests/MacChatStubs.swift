@@ -38,6 +38,9 @@ final class AppDelegate {
     func chatGPTConnected(_ account: ChatGPTAccount, client: String?) { modelChoices.signedIn(account, client: client) }
     func chatGPTDidSignOut() {}
     func chatGPTDidSignIn(home: URL) {}
+    func antigravityConnected(_ account: ChatGPTAccount, client: String?) { modelChoices.antigravitySignedIn(account, client: client) }
+    func antigravityDidSignOut() {}
+    func antigravityDidSignIn() {}
 }
 
 struct CapabilityExecutionContext {

@@ -117,6 +117,7 @@ final class VoiceAgent: VoiceBackend {
         voice: String?,
         log: URL,
         login: CodexLogin?,
+        antigravityLogin: AntigravityLogin? = nil,
         assistant: AgentBackendKind,
         nanoPort: Int,
         emulatorTools: Bool = false,
@@ -134,24 +135,38 @@ final class VoiceAgent: VoiceBackend {
             onFailed("Could not start shared voice models: \(error.localizedDescription)")
             return false
         }
+        let assistantArg: String = {
+            switch assistant {
+            case .codex: return "codex"
+            case .antigravity: return "antigravity"
+            default: return login == nil ? "local" : "hybrid"
+            }
+        }()
+        let isLocalOnly = assistant != .antigravity && login == nil
         var args = [
             repo.appendingPathComponent("companion/mac/voice/violet_voice/host.py").path,
             "--profile", profile.path,
             "--model-socket", socket.path,
             "--name", name,
-            "--assistant", assistant == .codex ? "codex" : (login == nil ? "local" : "hybrid"),
+            "--assistant", assistantArg,
             "--conversation-context-required",
         ]
         if let voice { args += ["--voice", voice] }
-        if login == nil { args.append("--local-only") }
+        if isLocalOnly { args.append("--local-only") }
         if emulatorTools { args.append("--emulator-tools") }
         // for a journal that has not seen a ChatGPT account yet: what is older was said under another one
         if let accountSince { args += ["--account-since", String(accountSince.timeIntervalSince1970)] }
         args += ["--nano-port", String(nanoPort)]
         p.arguments = args
 
-        var environment = login?.environment ?? ProcessInfo.processInfo.environment
-        if let login {
+        var environment = assistant == .antigravity
+            ? (antigravityLogin?.environment ?? ProcessInfo.processInfo.environment)
+            : (login?.environment ?? ProcessInfo.processInfo.environment)
+        if assistant == .antigravity, let antigravityLogin {
+            environment.removeValue(forKey: "VIOLET_LOCAL_ONLY")
+            environment["VIOLET_AGY_BIN"] = antigravityLogin.binary
+            if let node = CodexLogin.node(environment: environment) { environment["VIOLET_NODE_BIN"] = node }
+        } else if let login {
             environment.removeValue(forKey: "VIOLET_LOCAL_ONLY")
             environment["VIOLET_CODEX_BIN"] = login.binary
             if let node = CodexLogin.node(environment: environment) { environment["VIOLET_NODE_BIN"] = node }

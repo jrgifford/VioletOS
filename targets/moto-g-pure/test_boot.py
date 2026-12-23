@@ -192,7 +192,9 @@ with TemporaryDirectory() as tmp:
     out = Path(tmp)
     # Relink the Moto loader with a kernel built for the virtual GIC.
     commands = subprocess.check_output(["ninja", "-C", qemu / "kernel", "-t", "commands", "sel4"], text=True)
-    cc = Path(shlex.split(next(line for line in commands.splitlines() if " -c " in line))[0])
+    words = shlex.split(next(line for line in commands.splitlines() if " -c " in line))
+    # seL4's toolchain file runs the compiler through ccache when it finds one.
+    cc = Path(words[1] if Path(words[0]).name == "ccache" else words[0])
     ld, objcopy = cc.with_name("ld.lld"), cc.with_name("llvm-objcopy")
     def run(*args):
         subprocess.run(args, cwd=out, check=True)

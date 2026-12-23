@@ -969,6 +969,7 @@ impl Face {
         self.pressed = None;
         self.presses.clear();
         self.on_keys = false;
+        self.keyboard.cancel_emoji_touch();
     }
 
     fn spin_turn(&self) -> f32 {
@@ -1208,6 +1209,7 @@ impl Face {
     // ---------------------------------------------------------------- input & gestures
 
     pub fn input(&mut self, key: Key) -> bool {
+        if self.keyboard.emoji_search_input(key) { return true; }
         if let Some(launch) = self.launch.as_mut().filter(|p| !p.leaving) {
             if matches!(key, Key::Go) {
                 launch.typing = false;

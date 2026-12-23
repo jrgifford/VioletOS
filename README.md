@@ -63,6 +63,8 @@ On an Apple Silicon Mac, install the Xcode command-line tools, Python 3 and thes
 brew install qemu sdl2 cmake ninja dtc
 ```
 
+Use QEMU 11.2 or later (`qemu-system-aarch64 --version`; `brew upgrade qemu`). QEMU 11.0.0 aborts under Apple's Hypervisor framework as the AArch64 image boots (`icc_dir_write: code should not be reached`), and `make emulator` then says `QEMU exited early under HVF (status -6); falling back to TCG` and runs the system under emulation, much slower. QEMU 11.2.0 boots it under HVF.
+
 The seL4 targets need Rust 1.91.1 with the `aarch64-unknown-none` target (`armv7a-none-eabi` for the 32-bit `qemu32-image` and `moto32`) and Android NDK **28.2.13676358** for its ARM cross-compiler. The build looks under `~/Library/Android/sdk/ndk/28.2.13676358`; set `ANDROID_NDK_HOME` if it lives elsewhere. Put `rustc` on PATH (or set `RUSTC`). The first build downloads pinned seL4, libfdt and TLS sources, checks their SHA-256 hashes and installs the Python build dependencies in a local virtual environment. QEMU builds and runs without a handset or factory files.
 
 The open apps in [`apps/open`](apps/open) need their own toolchains. Each is optional: a program whose toolchain is missing is left out of the image, and `make test-open` reports it as skipped.
@@ -346,6 +348,12 @@ On November 30, 2026 CI jobs took 5.5 to 6.5 minutes, and up to 10.6 on a slow m
 **Keep CI under 5 minutes.** Don't add QEMU suites to `test-ci` or new jobs to the workflow. If CI must cover something new, add a host integration test (`tests/integration`, run by `make test-unit`) or another host test that runs in seconds, and leave apps CI doesn't need out of its build (`VIOLET_OPEN_SKIP` in the workflow).
 
 The handset image and handset tests need the factory files and run locally. The public HTTPS endpoint test is separate: `make test-wifi-live`.
+
+## Community projects
+
+Made by others with VioletOS, and not run by the VioletOS project. To add yours, open a pull request with a line here.
+
+- [VioletOS.dev](https://violetos.dev) by [@its_xlab](https://x.com/its_xlab): VioletOS in a web browser, with nothing to install. [TinyARM](https://trylle.com/xlab/tinyarm), an AArch64 emulator in WebAssembly, boots the QEMU image, and terminal panes beside the phone run a shell on it ([source](https://github.com/xlab/violetOS-dev)).
 
 ## Design documents
 

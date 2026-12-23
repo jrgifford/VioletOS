@@ -84,10 +84,10 @@ pub fn may_command(name: &str, cap: &str, allow: bool) -> String {
     format!("consent-set {name} {cap} {}", if allow { "ask" } else { "deny" })
 }
 
-/// The eight things the system asks the person for (system/compositor/trusted.rs `cap_words`),
+/// The things the system asks the person for (system/compositor/trusted.rs `cap_words`),
 /// as Settings › Privacy names its groups (faceplate settings.js `privacy`, 9 Dec): the
 /// runtime's word for each, the group's name.
-pub const PRIVACY: [(&str, &str); 8] = [
+pub const PRIVACY: [(&str, &str); 9] = [
     ("location", "Where you are"),
     ("mic", "Microphone"),
     ("camera", "Camera"),
@@ -96,6 +96,7 @@ pub const PRIVACY: [(&str, &str); 8] = [
     ("install-apps", "Install apps"),
     ("jit", "Run code it writes"),
     ("llm", "The paired agent"),
+    ("usb-serial", "USB serial port"),
 ];
 
 /// One application's answer for one of `PRIVACY`: allowed, or taken back (refused).
@@ -214,6 +215,7 @@ pub struct Status {
     pub relay_at: String,
     pub cell_available: bool,
     pub cell_enabled: bool,
+    pub meter_allowed: Option<bool>,
     pub cell_probe: bool,
     pub cell_default: bool,
     pub cell_state: String,

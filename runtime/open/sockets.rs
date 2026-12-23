@@ -1186,15 +1186,16 @@ impl Runtime {
                             out_flags |= 8; // MSG_CTRUNC
                         }
                         let encoded = super::cmsg::encode_rights(w as usize, &installed);
-                        if !encoded.is_empty() {
+                        let len = encoded.len().min(cap);
+                        if len > 0 {
                             let app = self.apps[i].as_mut().unwrap();
-                            if !app.space.write(&mut self.k, &mut self.pool, h.control, &encoded) {
+                            if !app.space.write(&mut self.k, &mut self.pool, h.control, &encoded[..len]) {
                                 for new_fd in installed {
                                     app.fds[new_fd as usize] = None;
                                 }
                                 return Done(EFAULT);
                             }
-                            out_ctrl_len = encoded.len() as u64;
+                            out_ctrl_len = len as u64;
                         }
                     }
                     // msg_controllen (a word) and msg_flags just after it: one write.

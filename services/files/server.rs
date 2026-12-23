@@ -16,6 +16,8 @@ use super::fs::Fs;
 use super::proto::*;
 use super::Message;
 use alloc::string::String;
+#[path = "../storage/credential/mod.rs"]
+mod credential;
 
 pub struct Server {
     pub fs: Fs,
@@ -251,6 +253,37 @@ impl Server {
     fn relay(&mut self, m: &Message, win: &mut [u8]) -> Message {
         let n = (m.arg as usize).min(vfs::WINDOW).min(win.len());
         let Some((r, parts)) = vfs::decode(win, n) else { return answer(Err(EINVAL)) };
+        use credential::wire::*;
+        if matches!(r.op, VAULT_WRAP | VAULT_UNWRAP | VAULT_EPOCH | VAULT_LOCK | VAULT_REWRAP | VAULT_VALIDATE) {
+            let mut frame = [0u8; MAX_REQUEST];
+            if n > frame.len() {
+                credential::wipe(win);
+                return answer(Err(EINVAL));
+            }
+            frame[..n].copy_from_slice(&win[..n]);
+            if !relay_allowed(&frame, n) {
+                credential::wipe(&mut frame);
+                credential::wipe(win);
+                return answer(Err(EINVAL));
+            }
+            let decoded = credential::wire::decode(&frame, n).expect("validated credential request");
+            let expected = match decoded.op { VAULT_WRAP | VAULT_REWRAP => credential::SEALED_BYTES, VAULT_UNWRAP => credential::KEY_BYTES, _ => 0 };
+            let epoch = decoded.epoch;
+            super::data::settle();
+            let storage = super::data::storage_window();
+            credential::wipe(storage);
+            storage[..n].copy_from_slice(&frame[..n]);
+            credential::wipe(&mut frame);
+            let mut len = 0;
+            let a = super::data::call_encoded(n, &mut len);
+            credential::wipe(win);
+            let valid = a.status == 0 && a.value == 0 && !a.more && len == expected
+                && a.epoch != 0 && (epoch == 0 || a.epoch == epoch);
+            if valid { win[vfs::REPLY..vfs::REPLY+len].copy_from_slice(&storage[vfs::REPLY..vfs::REPLY+len]); }
+            credential::wipe(storage);
+            return if valid { with_words(answer(Ok(0)), &[0, a.epoch, 0, 0, 0, len as u32]) }
+                else { answer(Err(if a.status != 0 { a.status } else { EIO })) };
+        }
         if !matches!(r.op, vfs::UNLOCK | vfs::DISK_INFO | vfs::APPS_SEAL | vfs::APPS_CHECK) || parts[..3].iter().any(|&(start, end)| end != start) {
             return answer(Err(EINVAL));
         }

@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::rc::Rc;
 
 use crate::canvas::{Canvas, Color};
+use crate::emoji::{self, Unit};
 
 struct Glyph {
     metrics: fontdue::Metrics,
@@ -13,9 +14,22 @@ struct Glyph {
 const MAX_GLYPH_CACHE: usize = 4096;
 const MAX_ADVANCE_CACHE: usize = 4096;
 
+/// Byte ends of text characters and complete supported emoji, for fields that wrap inside words.
+pub fn cluster_ends(text: &str) -> impl Iterator<Item = usize> + '_ {
+    let mut at = 0;
+    std::iter::from_fn(move || {
+        let rest = &text[at..];
+        let first = rest.chars().next()?;
+        let size = emoji::prefix(rest).map_or(first.len_utf8(), |(size, _)| size);
+        at += size;
+        if text[at..].starts_with(['\u{fe0e}', '\u{fe0f}']) { at += 3; }
+        Some(at)
+    })
+}
+
 /// One font file, parsed when text in it is first drawn (parsing every outline took most of
 /// an application's start: `start:` in the log), and its rasterized glyphs.
-struct Family {
+pub(crate) struct Family {
     load: Box<dyn Fn() -> std::borrow::Cow<'static, [u8]>>,
     parsed: std::cell::OnceCell<fontdue::Font>,
     cache: RefCell<HashMap<(char, u32), Rc<Glyph>>>,
@@ -37,16 +51,6 @@ pub struct Fonts {
     regular: Rc<Family>,
     medium: Rc<Family>,
     bold: Rc<Family>,
-}
-
-fn family(bytes: &[u8]) -> Rc<Family> {
-    let owned = bytes.to_vec();
-    Rc::new(Family {
-        load: Box::new(move || std::borrow::Cow::Owned(owned.clone())),
-        parsed: Default::default(),
-        cache: RefCell::new(HashMap::new()),
-        advances: RefCell::new(HashMap::new()),
-    })
 }
 
 /// The family of a named font file, one for the whole application (the Faceplate faces and the
@@ -126,10 +130,6 @@ pub struct Face {
 }
 
 impl Face {
-    pub(crate) fn from_bytes(bytes: &[u8]) -> Face {
-        Face { family: family(bytes), size: 1.0 }
-    }
-
     /// A named font file's face, shared and parsed on first use (`family_named`).
     pub(crate) fn named(key: &'static str, load: impl Fn() -> std::borrow::Cow<'static, [u8]> + 'static) -> Face {
         Face { family: family_named(key, load), size: 1.0 }
@@ -203,7 +203,19 @@ impl Face {
         // A line wholly above or below the clip only needs its advance.
         let (top, bottom) = (y - (self.size * 1.5) as i32, y + (self.size * 0.6) as i32 + 1);
         let visible = bottom > clip.y0 && top < clip.y1;
-        for ch in s.chars() {
+        for unit in emoji::units(s) {
+            let ch = match unit {
+                Unit::Emoji(glyph) => {
+                    if visible {
+                        let size = self.size.round() as i32;
+                        emoji::draw(c, glyph, pen.round() as i32, y - (size * 11 / 12), size, color);
+                    }
+                    pen += self.size + tracking;
+                    previous = None;
+                    continue;
+                }
+                Unit::Text(ch) => ch,
+            };
             if kern {
                 if let Some(last) = previous {
                     pen += self.family.font().horizontal_kern(last, ch, self.size).unwrap_or(0.0);
@@ -231,15 +243,23 @@ impl Face {
 
     pub(crate) fn tracked_width(&self, s: &str, tracking: f32) -> f32 {
         let mut previous = None;
-        s.chars().map(|ch| {
-            let kern = previous.and_then(|last| self.family.font().horizontal_kern(last, ch, self.size)).unwrap_or(0.0);
-            previous = Some(ch);
-            self.advance(ch) + tracking + kern
+        emoji::units(s).map(|unit| {
+            match unit {
+                Unit::Emoji(_) => { previous = None; self.size + tracking }
+                Unit::Text(ch) => {
+                    let kern = previous.and_then(|last| self.family.font().horizontal_kern(last, ch, self.size)).unwrap_or(0.0);
+                    previous = Some(ch);
+                    self.advance(ch) + tracking + kern
+                }
+            }
         }).sum()
     }
 
     pub fn width(&self, s: &str) -> i32 {
-        s.chars().map(|ch| self.advance(ch)).sum::<f32>().round() as i32
+        emoji::units(s).map(|unit| match unit {
+            Unit::Emoji(_) => self.size,
+            Unit::Text(ch) => self.advance(ch),
+        }).sum::<f32>().round() as i32
     }
 
     /// Draw s centred between x0 and x1.
@@ -249,17 +269,43 @@ impl Face {
 
     /// Shorten s with an ellipsis until it fits in width pixels.
     pub fn fit(&self, s: &str, width: i32) -> String {
-        let mut chars: Vec<char> = s.chars().collect();
         if self.width(s) <= width {
             return s.to_string();
         }
-        while chars.len() > 1 {
-            chars.pop();
-            let t: String = chars.iter().collect::<String>().trim_end().to_string() + "…";
+        let mut text = s.to_string();
+        while emoji::pop(&mut text) && !text.is_empty() {
+            let t = text.trim_end().to_string() + "…";
             if self.width(&t) <= width {
                 return t;
             }
         }
         "…".to_string()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Rect;
+
+    #[test]
+    fn color_sequences_have_one_advance_and_respect_the_clip() {
+        let face = Fonts::load().regular(48.0);
+        let value = "A👨‍👩‍👧‍👦❤️";
+        let advance = face.width("A") + 96;
+        assert_eq!(face.width(value), advance);
+        let mut canvas = Canvas::new(240, 100);
+        canvas.fill(canvas.bounds(), 0xfff0_f0f0);
+        canvas.set_clip(Rect::new(20, 0, 220, 100));
+        assert_eq!(face.draw(&mut canvas, value, 0, 60, 0xff00_0000), advance);
+        let mut colors = std::collections::HashSet::new();
+        for y in 0..100 {
+            for x in 0..240 {
+                if !(20..220).contains(&x) { assert_eq!(canvas.get(x, y), 0xfff0_f0f0); }
+                else { colors.insert(canvas.get(x, y)); }
+            }
+        }
+        assert!(colors.len() > 8);
+        assert_eq!(face.fit("A👨‍👩‍👧‍👦❤️", face.width("A…")), "A…");
     }
 }

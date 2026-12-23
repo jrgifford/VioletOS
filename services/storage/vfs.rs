@@ -221,6 +221,7 @@ impl<D: BlockDev + Clone> Vfs<D> {
     pub fn ready(&self) -> bool {
         self.ready
     }
+    pub fn credential_ready(&self) -> bool { self.ready && !self.broken }
     /// Why /data is not available, for Storage's diagnostic. Empty: it is
     /// (or no volume was ever attached).
     pub fn diag(&self) -> &[u8] {

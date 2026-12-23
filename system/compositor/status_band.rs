@@ -523,10 +523,15 @@ pub fn paint(p: &mut Pen<impl Hardware>, status: u32, indicators: u32, voice: &V
     paint_with(p, status, indicators, voice, studio, None);
 }
 
+/// The status band's opaque system background, including its default theme.
+pub fn background(studio: bool, ground: Option<u32>) -> u32 {
+    ground.map(|g| 0xff00_0000 | g).unwrap_or(if studio { STUDIO_NUMBER } else { colors::CHASSIS })
+}
+
 /// Draw the band on its own background using an explicit theme `ground` (`0xffRRGGBB`) and matching
 /// adaptive ink, or falling back to Studio white / Ash stone when `ground` is `None`.
 pub fn paint_with(p: &mut Pen<impl Hardware>, status: u32, indicators: u32, voice: &VoiceRender, studio: bool, ground: Option<u32>) {
-    let bg = ground.map(|g| 0xff00_0000 | g).unwrap_or(if studio { STUDIO_NUMBER } else { colors::CHASSIS });
+    let bg = background(studio, ground);
     let ink = if ground.is_some() { ink_for(bg, studio) } else { colors::INK_1 };
     p.rect(0, 0, W, BAND_H, bg);
     paint_over_on(p, status, indicators, voice, ink, studio, Some(bg));

@@ -13,6 +13,8 @@ mod signal;
 mod elf;
 #[path = "../vma.rs"]
 mod vma;
+#[path = "../cmsg.rs"]
+mod cmsg;
 
 use signal::*;
 

@@ -216,7 +216,7 @@ impl Runtime {
             .filter(|c| c.bit() & policy::CONSENT != 0 && declares(p.text(), *c))
             .filter(|c| match p.origin {
                 Origin::Installed => true,
-                Origin::Image => *c == Cap::Location,
+                Origin::Image => matches!(*c, Cap::Location | Cap::UsbSerial),
                 Origin::Other => false,
             })
             .map(|c| (c, policy::ask(&p, &self.book.grants, name, c)))
@@ -316,6 +316,47 @@ impl Runtime {
             }
         }
     }
+    /// Protected removal must establish durable account erasure before the
+    /// APPSTORE provenance record can be removed. A bridge failure leaves the
+    /// old release guard in force and removal may be retried.
+    pub(super) fn erase_protected_data(&mut self, name: &str) -> bool {
+        let Some(entries) = self.erase_list("/data") else { return false; };
+        for (entry, dir) in entries {
+            if policy::owns_data(name, &entry) && !self.erase_tree(&alloc::format!("/data/{entry}"), dir) {
+                return false;
+            }
+        }
+        if !super::data::sync(&mut self.fs) { return false; }
+        self.erase_list("/data").is_some_and(|entries| {
+            entries.into_iter().all(|(entry, _)| !policy::owns_data(name, &entry))
+        })
+    }
+
+    fn erase_list(&self, path: &str) -> Option<Vec<(String, bool)>> {
+        #[cfg(all(target_os = "none", target_arch = "aarch64"))]
+        { super::data::list_checked(&super::vfs::Who::RUNTIME, path) }
+        #[cfg(not(all(target_os = "none", target_arch = "aarch64")))]
+        { self.fs.is_dir(path).then(|| self.fs.list(path)) }
+    }
+
+    fn erase_tree(&mut self, path: &str, dir: bool) -> bool {
+        let mut work = alloc::vec![(String::from(path), dir, false)];
+        while let Some((path, dir, visited)) = work.pop() {
+            if dir && !visited {
+                let Some(entries) = self.erase_list(&path) else { return false; };
+                let index = work.len();
+                for (name, child_dir) in entries {
+                    work.push((alloc::format!("{path}/{name}"), child_dir, false));
+                }
+                // Postorder without using Runtime's call stack for untrusted paths.
+                work.insert(index, (path, true, true));
+            } else if self.fs.unlink(&path, dir).is_err() {
+                return false;
+            }
+        }
+        true
+    }
+
     fn remove_tree(&mut self, path: &str, dir: bool) {
         if dir {
             for (n, d) in self.fs.list(path) {

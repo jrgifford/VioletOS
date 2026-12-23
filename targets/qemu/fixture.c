@@ -1,6 +1,7 @@
 // QEMU register-level fixture. Power, pinmux and electrical SPI timing are external.
 #include "spi.h"
 #include "firmware.h"
+#include "touch_report.h"
 extern const uint8_t touch_firmware[];
 static unsigned page_base, uploaded[sizeof(parts)/sizeof(*parts)], crc_fields;
 static bool ready, identified;
@@ -17,28 +18,45 @@ void touch_map(void) {
     map_device(0x49000000,0x09005000,12);
     
 }
-bool spi_clock_start(void) { return true; }
 
 #define DBL_MAGIC 0x44424c31u
 static bool dbl_saw_touch = false;
 static bool dbl_saw_shm = false;
+
+// Without the FIFO the PL011 holds one received byte, so QEMU passes the
+// host's reports through a byte per poll: about 37 a second, against the
+// 60-120 a second a dragging pointer sends, and a drag fell seconds behind.
+// With it, a poll reads a whole report. QEMU empties the receive FIFO when FEN
+// changes, so switch it on only while nothing is waiting. A byte that lands
+// between the check and the write is still lost; touch_report.h recovers.
+static void fifo_enable(void) {
+    static bool fifo_on;
+    if (fifo_on || !(uart[6]&16)) return;
+    uart[11] |= 0x10u; /* UARTLCR_H.FEN */
+    fifo_on = true;
+}
+// The driver calls this first, before Home is on the screen to be touched, so
+// the FIFO is normally on before any report. The doorbell mode sets up its own.
+bool spi_clock_start(void) {
+    if (test[15] != DBL_MAGIC) fifo_enable();
+    return true;
+}
 
 static void contact(uint8_t *data) {
     if (test[15] == DBL_MAGIC) {
         for (int i = 0; i < 6; i++) data[i] = 0;
         return;
     }
-    static uint8_t current[6], pending[6];
-    static unsigned count;
+    static struct touch_report report;
+    // Reports already waiting when the driver started kept the FIFO off: try
+    // again between reports.
+    if (report.count == 0) fifo_enable();
+    if (uart[6]&16) touch_report_idle(&report, ticks(), TOUCH_REPORT_STALE_MS * ticks_per_ms);
     while (!(uart[6]&16)) {
-        pending[count++]=uart[0];
-        if (count==6) {
-            for (unsigned j=0;j<6;j++) current[j]=pending[j];
-            count=0;
-            break; // Deliver down and up on separate guest polls, even for a fast click.
-        }
+        // Deliver down and up on separate guest polls, even for a fast click.
+        if (touch_report_byte(&report, uart[0], ticks())) break;
     }
-    for (unsigned j=0;j<6;j++) data[j]=current[j];
+    for (unsigned j=0;j<6;j++) data[j]=report.current[j];
 }
 
 // Verify writes against the factory image and track the contiguous programmed

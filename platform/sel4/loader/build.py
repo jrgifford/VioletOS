@@ -22,7 +22,8 @@ if probe:
 ninja_bin = tc.find_ninja(repo=repo) or "ninja"
 line = next(s for s in subprocess.check_output([ninja_bin,"-C",abi,"-t","commands","sel4"],text=True).splitlines() if " -c " in s and s.endswith("/sel4_bootinfo.c"))
 args = shlex.split(line)
-cc = Path(args[0])
+# seL4's toolchain file runs the compiler through ccache when it finds one.
+cc = Path(args[1] if Path(args[0]).name == "ccache" else args[0])
 if not cc.is_file():
     cc = tc.find_llvm_bin("clang", repo=repo) or cc
 ld = cc.with_name("ld.lld") if cc.with_name("ld.lld").is_file() else tc.find_llvm_bin("ld.lld", repo=repo)

@@ -40,6 +40,8 @@ struct ConversationState {
     var failures = 0
     /// signed in to ChatGPT (nil: not known yet)
     var chatGPT: Bool?
+    /// signed in to Google Antigravity (nil: not known yet)
+    var antigravity: Bool?
     /// the phone's screen as it is now (its mirror), when the Mac has it: a build shows it beside its steps
     var screen: NSImage?
     /// the paired phone's synced or cached app inventory, used to reconcile Your apps across relaunches and chat switches
@@ -67,7 +69,13 @@ extension ModelDecision {
     /// This decision as the composer's menu (nil: the provider has no models to choose from).
     func options(_ backend: ModelProvider, _ choices: ModelChoices, path: ChatPath) -> ModelOptions? {
         guard canRefresh || !notes.isEmpty else { return nil }
-        let refresh: (ListGate.Why) -> Void = { backend == .bro ? choices.refreshBro($0) : choices.refreshModels($0) }
+        let refresh: (ListGate.Why) -> Void = {
+            switch backend {
+            case .bro: choices.refreshBro($0)
+            case .antigravity: choices.refreshAntigravityModels($0)
+            default: choices.refreshModels($0)
+            }
+        }
         return ModelOptions(heading: heading,
                             models: rows.map { ModelChoice(id: $0.id, name: $0.name, line: $0.line, selected: $0.selected, unavailable: $0.unavailable) },
                             keyLabel: keyLabel, notes: notes, status: status, refresh: canRefresh ? { refresh(.person) } : nil,
@@ -153,6 +161,9 @@ struct ConversationActions {
     var signIn: (() -> Void)? = nil
     var connectCloud: (() -> Void)? = nil
     var signOut: (() -> Void)? = nil
+    /// signs in to Google Antigravity, or out of it
+    var connectAntigravity: (() -> Void)? = nil
+    var signOutAntigravity: (() -> Void)? = nil
     /// the ChatGPT account signed in
     var accountName: String? = nil
     /// Opens an app by its name on the phone with this key (nil: the phone shown now).
@@ -460,6 +471,7 @@ struct LiveConversation: View {
         AgentModelChoices.liveChoices(
             backendKind: model.backendKind,
             signedIn: model.codexSignIn == .signedIn,
+            antigravitySignedIn: model.antigravitySignIn == .signedIn,
             hasBroPairToken: BroAgent.hasPairToken()
         )
     }
@@ -487,6 +499,7 @@ struct LiveConversation: View {
         switch activeSpeakerTenant.backendKind {
         case .bro: s.agentName = "Bro"
         case .codex: s.agentName = "ChatGPT"
+        case .antigravity: s.agentName = "Antigravity"
         case .local: s.agentName = activeSpeakerTenant.agentName
         }
         s.phoneName = model.phone?.displayName ?? "your phone"
@@ -538,8 +551,15 @@ struct LiveConversation: View {
         }
         s.notice = s.notice ?? host.modelChoices.notice ?? decision.refusal
         s.chatGPT = model.codexSignIn.signedIn
-        // when ChatGPT on this Mac is the one talking, its own sign-in is the one that counts
-        if useMac { s.chatGPT = mac.status == .signIn ? false : (mac.account != nil || mac.status == .ready ? true : s.chatGPT) }
+        s.antigravity = model.antigravitySignIn.signedIn
+        // when a cloud provider on this Mac is the one talking, its own sign-in is the one that counts
+        if useMac {
+            if mac.cloudProvider == .antigravity {
+                s.antigravity = mac.status == .signIn ? false : (mac.account != nil || mac.status == .ready ? true : s.antigravity)
+            } else {
+                s.chatGPT = mac.status == .signIn ? false : (mac.account != nil || mac.status == .ready ? true : s.chatGPT)
+            }
+        }
         if !s.canCompose, let hint = model.localSetupHint {
             s.composeHint = hint
             s.notice = hint
@@ -604,6 +624,8 @@ struct LiveConversation: View {
             (phone == nil ? model : model.host.tenants[phone!])?.openOnPhone(name)
         }
         a.connectCloud = { model.signInToCodex() }
+        a.connectAntigravity = { model.signInToAntigravity() }
+        a.signOutAntigravity = { host.signOutOfAntigravity() }
         a.resume = { [weak model] savedLines in
             if useMac {
                 mac.resume(savedLines)
@@ -620,6 +642,8 @@ struct LiveConversation: View {
             }
         } else if model.backendKind == .codex, model.codexSignIn == .required {
             a.fix = ("Sign in to ChatGPT", { model.signInToCodex() })
+        } else if model.backendKind == .antigravity, model.antigravitySignIn == .required {
+            a.fix = ("Sign in to Google Antigravity", { model.signInToAntigravity() })
         }
         a.stopBuild = { id in
             if mac.builds.contains(where: { $0.id == id }) { mac.stopBuild(id) }
@@ -630,6 +654,7 @@ struct LiveConversation: View {
             let kind = AgentModelChoices.pickActionBackend(for: id)
             model.setBackend(kind)
             if kind == .codex, model.codexSignIn.asksOnPick { model.signInToCodex() }
+            else if kind == .antigravity, model.antigravitySignIn.asksOnPick { model.signInToAntigravity() }
         }
         a.retryBuild = { id in
             if let b = mac.builds.first(where: { $0.id == id }) {
@@ -910,7 +935,7 @@ struct MacConversation: View {
 
     var body: some View {
         AgentShell(state: state, actions: actions, chats: chats, draft: $draft, phone: nil, pair: pair) {
-            Text("No phone paired yet. Until it is, ChatGPT answers from this Mac, on your plan.")
+            Text("No phone paired yet. Until it is, \(chat.providerName) answers from this Mac.")
                 .font(Violet.text(13.5)).foregroundStyle(Violet.inkSoft)
         }
             .onAppear {
@@ -956,12 +981,19 @@ struct MacConversation: View {
         s.settledID = chat.settledID
         s.notice = chat.notice
         s.failures = chat.failures
-        s.chatGPT = chat.status == .signIn ? false : (chat.status == .ready ? true : nil)
-        // no phone: ChatGPT is the one provider here; its models under it, and how hard it thinks
-        s.models = [ModelChoice(id: "chatgpt", name: "ChatGPT", line: "Answers on your ChatGPT plan.", selected: true)]
+        let activeCloud = chat.cloudProvider
+        s.chatGPT = activeCloud == .codex ? (chat.status == .signIn ? false : (chat.status == .ready ? true : nil)) : nil
+        s.antigravity = activeCloud == .antigravity
+            ? (chat.status == .signIn ? false : (chat.status == .ready ? true : host.antigravitySignIn.signedIn))
+            : host.antigravitySignIn.signedIn
+        // no phone: choose between ChatGPT and Google Antigravity on this Mac
+        s.models = [
+            ModelChoice(id: "codex", name: "ChatGPT", line: "Answers on your ChatGPT plan.", selected: activeCloud == .codex),
+            ModelChoice(id: "antigravity", name: "Antigravity", line: "Answers on your Google Antigravity account.", selected: activeCloud == .antigravity),
+        ]
         let decision = chat.decision
-        s.modelOptions = decision.options(.codex, host.modelChoices, path: .typedChat)
-        s.thinking = decision.thinking(.codex, host.modelChoices, path: .typedChat)
+        s.modelOptions = decision.options(activeCloud, host.modelChoices, path: .typedChat)
+        s.thinking = decision.thinking(activeCloud, host.modelChoices, path: .typedChat)
         s.notice = s.notice ?? host.modelChoices.notice ?? decision.refusal
         if localWait != nil {
             // local models alone were chosen: the picker names them, not ChatGPT
@@ -1026,6 +1058,12 @@ struct MacConversation: View {
         a.resume = { chat.resume($0) }
         a.signIn = { chat.signIn() }
         a.signOut = { chat.signOut() }
+        a.connectAntigravity = { host.signInToAntigravity() }
+        a.signOutAntigravity = { host.signOutOfAntigravity() }
+        a.pickModel = { id in
+            if id == "antigravity" { chat.setCloudProvider(.antigravity) }
+            else if id == "codex" || id == "chatgpt" { chat.setCloudProvider(.codex) }
+        }
         a.accountName = chat.account
         a.retryBuild = { id in
             if let b = chat.builds.first(where: { $0.id == id }) { chat.build(title: b.title, brief: b.brief) }
@@ -1046,7 +1084,7 @@ struct AddModelSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("Add a model").font(Violet.display(28)).foregroundStyle(Violet.ink)
-            Text("Models on this Mac stay private and work without an account. ChatGPT answers with the model you choose, and writes apps faster.")
+            Text("Models on this Mac stay private and work without an account. Cloud accounts answer with the model you choose, and write apps faster.")
                 .font(Violet.text(13.5)).foregroundStyle(Violet.inkSoft).fixedSize(horizontal: false, vertical: true)
             HostLocalModelsView(host: AppDelegate.shared)
                 .frame(minHeight: 260)
@@ -1055,9 +1093,14 @@ struct AddModelSheet: View {
             }
             HStack(spacing: 8) {
                 if model.codexSignIn == .inBrowser {
-                    Button("Cancel sign-in", action: model.cancelCodexSignIn).buttonStyle(Pill())
+                    Button("Cancel ChatGPT sign-in", action: model.cancelCodexSignIn).buttonStyle(Pill())
                 } else if model.codexSignIn != .signedIn {
                     Button("Sign in to ChatGPT", action: model.signInToCodex).buttonStyle(Pill())
+                }
+                if model.antigravitySignIn == .inBrowser {
+                    Button("Cancel Antigravity sign-in", action: model.cancelAntigravitySignIn).buttonStyle(Pill())
+                } else if model.antigravitySignIn != .signedIn {
+                    Button("Sign in to Antigravity", action: model.signInToAntigravity).buttonStyle(Pill())
                 }
                 Spacer()
                 Button("Done", action: close).buttonStyle(Pill(kind: .dark)).keyboardShortcut(.cancelAction)

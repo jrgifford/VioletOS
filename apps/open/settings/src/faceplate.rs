@@ -56,6 +56,7 @@ pub enum Action {
     Relay(bool),
     /// Cellular data, on or off.
     Cellular(bool),
+    Meter(bool),
     CellularApnPreset(usize),
     CellularIpFamily(usize),
     NewCode,
@@ -116,7 +117,7 @@ pub enum Page {
     Apn,
     /// (9 Dec) Mobile data › Test the connection.
     NetTest,
-    /// (9 Dec) Privacy: the eight things the system asks for, and who was allowed each.
+    /// (9 Dec) Privacy: the things the system asks for, and who was allowed each.
     Privacy,
     /// Whether a computer on the cable may use the phone.
     Usb,
@@ -175,6 +176,7 @@ enum Act {
     Usb(bool),
     Relay(bool),
     Cellular(bool),
+    Meter(bool),
     NewCode,
     City(usize),
     Passcode(&'static str),
@@ -1094,6 +1096,12 @@ fn cellular_page(st: &Status) -> Vec<Part> {
             ],
         ),
     ];
+    if let Some(allowed) = st.meter_allowed {
+        out.push(rows(None, vec![(Row::new("Allow Meter to control data")
+            .caption("All apps, including in the background")
+            .trail(Trail::Switch(if allowed { 1.0 } else { 0.0 })), Act::Meter(!allowed))]));
+        out.push(Part::Note("Meter can turn mobile data on or off and stops it at 100 MB per day. Turn this off to remove the limit."));
+    }
     if usable && st.cell_sim != "absent" {
         let carrier = match (st.cell_carrier.is_empty(), st.cell_plmn.is_empty()) {
             (false, _) => st.cell_carrier.clone(),
@@ -1232,7 +1240,7 @@ fn nettest_page(st: &Status) -> Vec<Part> {
     ]
 }
 
-/// (9 Dec, settings.js `privacy`, handoff owner-privacy) Privacy: every one of the eight things
+/// (9 Dec, settings.js `privacy`, handoff owner-privacy) Privacy: each of the things
 /// the system asks for, each with the applications that were answered: a switch on for those
 /// allowed, which takes it back; off for those refused, which lets them ask again. A group no
 /// application has asked for says so in one soft line.
@@ -1777,6 +1785,8 @@ impl Menu {
         self.typing = false;
         self.keys = Keyboard::with_action("search");
     }
+
+    pub fn cancel_emoji_touch(&mut self) { self.keys.cancel_emoji_touch(); }
 
     /// Search is left: the keyboard goes down.
     fn stop_typing(&mut self) {
@@ -2654,6 +2664,7 @@ impl Menu {
     }
 
     pub fn key(&mut self, key: Key) {
+        if self.keys.emoji_search_input(key) { return; }
         if key == Key::Go {
             self.stop_typing()
         } else {
@@ -2857,7 +2868,7 @@ impl Menu {
                 if self.switch_row(st, n, i) {
                     return Some(Touch::Knob(n, i));
                 }
-                let choice = matches!(act, Act::Set(..) | Act::Switch { .. } | Act::UsePreset(_) | Act::City(_) | Act::Shield(_) | Act::ScreenAccess(_) | Act::Usb(_) | Act::Relay(_) | Act::Cellular(_) | Act::May(..) | Act::Choose(..) | Act::Grant(..) | Act::Roaming);
+                let choice = matches!(act, Act::Set(..) | Act::Switch { .. } | Act::UsePreset(_) | Act::City(_) | Act::Shield(_) | Act::ScreenAccess(_) | Act::Usb(_) | Act::Relay(_) | Act::Cellular(_) | Act::Meter(_) | Act::May(..) | Act::Choose(..) | Act::Grant(..) | Act::Roaming);
                 // a strong or accent key is felt as its press shows (fp-button)
                 let felt = matches!(self.parts(st).get(n), Some(Part::Key { tone: Tone::Strong | Tone::Accent, .. }));
                 (!choice).then_some(Touch::Row(n, i, felt))
@@ -3092,6 +3103,7 @@ impl Menu {
             }
             Act::Shield(on) => Some(Action::Shield(on)),
             Act::Relay(on) => Some(Action::Relay(on)),
+            Act::Meter(on) => Some(Action::Meter(on)),
             Act::Cellular(on) => Some(Action::Cellular(on)),
             Act::ScreenAccess(on) => Some(Action::ScreenAccess(on)),
             Act::Usb(on) => Some(Action::Usb(on)),
@@ -4745,17 +4757,17 @@ mod tests {
         assert!(acts_on(&mut menu, &st).contains(&Act::Retest));
     }
 
-    /// (9 Dec, handoff owner-privacy) Privacy: all eight things the system asks for, in the
+    /// (9 Dec, handoff owner-privacy) Privacy: all permissions the system asks for, in the
     /// design's order and words; each with the applications answered, a switch on for those
     /// allowed (off takes it back) and off for those refused (on lets them ask again); a group
     /// nobody has asked for says so; a system that does not tell says that.
     #[test]
-    fn privacy_lists_who_was_allowed_each_of_the_eight() {
+    fn privacy_lists_who_was_allowed_each_permission() {
         let _held = look::hold_worn();
         studio_worn();
         let mut st = Status::default();
         st.installed = pages::parse_installed("rounds\t2048\tRounds\n");
-        st.consents = pages::parse_consents("compass location=allow\nrecorder mic=allow\nrounds net=allow jit=deny\n", &st.installed);
+        st.consents = pages::parse_consents("compass location=allow\nrecorder mic=allow\nrounds net=allow jit=deny usb-serial=allow\n", &st.installed);
         let parts = page(Page::Privacy, &st);
         let groups: Vec<&str> = parts
             .iter()
@@ -4765,7 +4777,9 @@ mod tests {
                 _ => None,
             })
             .collect();
-        assert_eq!(groups, ["Where you are", "Microphone", "Camera", "The internet", "Bluetooth", "Install apps", "Run code it writes", "The paired agent"]);
+        assert_eq!(groups, ["Where you are", "Microphone", "Camera", "The internet", "Bluetooth", "Install apps", "Run code it writes", "The paired agent", "USB serial port"]);
+        let Part::Rows { rows, .. } = &parts[8] else { panic!("USB serial port") };
+        assert_eq!((rows[0].0.trail, &rows[0].1), (Trail::Switch(1.0), &Act::Grant("rounds".into(), "usb-serial", false)));
         assert_eq!(row_labels(&parts[0]), ["Compass"]);
         assert!(matches!(&parts[2], Part::Quiet { label: "Camera", line: "No app has asked" }));
         let Part::Rows { rows, .. } = &parts[6] else { panic!("Run code it writes") };

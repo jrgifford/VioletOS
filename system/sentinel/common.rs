@@ -93,10 +93,12 @@ pub enum Cap {
     Llm = 12,
     /// Foreground-only access to the handset location fix.
     Location = 13,
+    /// Exclusive foreground access to a USB serial adapter.
+    UsbSerial = 14,
 }
 
 /// Each capability and its word in a manifest.
-pub const CAPS: [(Cap, &str); 13] = [
+pub const CAPS: [(Cap, &str); 14] = [
     (Cap::Net, "net"),
     (Cap::AudioOut, "audio-out"),
     (Cap::Mic, "mic"),
@@ -110,6 +112,7 @@ pub const CAPS: [(Cap, &str); 13] = [
     (Cap::Biometrics, "biometrics"),
     (Cap::Llm, "llm"),
     (Cap::Location, "location"),
+    (Cap::UsbSerial, "usb-serial"),
 ];
 
 impl Cap {
@@ -142,7 +145,8 @@ pub const CONSENT: u16 = 1 << Cap::InstallApps as u8
     | 1 << Cap::Bluetooth as u8
     | 1 << Cap::Jit as u8
     | 1 << Cap::Llm as u8
-    | 1 << Cap::Location as u8;
+    | 1 << Cap::Location as u8
+    | 1 << Cap::UsbSerial as u8;
 
 /// Where the running program's bytes came from.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

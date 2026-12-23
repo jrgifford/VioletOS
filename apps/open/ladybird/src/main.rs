@@ -828,6 +828,8 @@ struct ActiveForm {
     hidden_inputs: Vec<(String, String)>,
     /// Set when editing an input on a VioletGlass (`Live`) page.
     glass_input_id: Option<String>,
+    /// A password field: the keyboard takes it as typed (no full stop at two spaces, #181).
+    password: bool,
 }
 
 enum EditMode {
@@ -1184,9 +1186,11 @@ impl Browser {
 
     fn start_editing_form(&mut self, form: ActiveForm) {
         self.sheet = None;
+        let password = form.password;
         self.edit = EditMode::Form(form);
         self.focus_rev = self.focus_rev.wrapping_add(1);
         self.keys = Keyboard::with_action("go");
+        self.keys.exact = password;
         self.keys.show();
     }
 
@@ -2300,6 +2304,7 @@ impl Browser {
                         && let Some((idx, inp)) = focused_inp
                     {
                         self.start_editing_form(ActiveForm {
+                            password: inp.kind == "password",
                             form_idx: idx,
                             form_id: idx + 1,
                             action: format!("glass:{}", inp.id),
@@ -3460,6 +3465,7 @@ impl Browser {
     }
 
     fn apply_key(&mut self, key: Key) {
+        if self.keys.emoji_search_input(key) { return; }
         match &mut self.edit {
             EditMode::Address(text) => {
                 if key == Key::Go {
@@ -4050,6 +4056,7 @@ impl Browser {
                     if let Some((idx, inp)) = hit_input {
                         fp::feel::haptic("tick");
                         self.start_editing_form(ActiveForm {
+                            password: inp.kind == "password",
                             form_idx: idx,
                             form_id: idx + 1,
                             action: format!("glass:{}", inp.id),
@@ -4101,6 +4108,7 @@ impl Browser {
                                     .cloned()
                                     .unwrap_or_else(|| ctrl.value.clone());
                                 self.start_editing_form(ActiveForm {
+                                    password: ctrl.kind == FieldKind::Password,
                                     form_idx,
                                     form_id: ctrl.form_id,
                                     action: ctrl.form_action,
@@ -4306,6 +4314,7 @@ impl Browser {
     }
 
     fn let_go(&mut self) {
+        self.keys.cancel_emoji_touch();
         self.down = None;
         self.pressed = None;
         self.presses.clear();
@@ -4518,6 +4527,93 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    // Exercise the same touch and form paths as on the phone. No network or form submission.
+    fn check_password_spaces(payload: LoadPayload, url: Url, glass: bool) {
+        let (tx, _rx) = mpsc::channel::<MainMsg>();
+        let mut b = Browser::new(tx, "/dev/null".into());
+        let tab_id = b.tabs.current().id;
+        b.tabs.current_mut().loading_gen = Some(1);
+        b.apply_loaded(LoadResult {
+            tab_id,
+            generation: 1,
+            location: Location::Web(url),
+            restore_scroll: Some(0.0),
+            glass_unavailable: false,
+            result: Ok(payload),
+        });
+        let (x, y) = if glass {
+            let input = &b.glass_tabs[&tab_id].page.inputs[0];
+            assert_eq!(input.kind, "password");
+            (fp::px(input.x + input.w / 2.), fp::px(VIEW_TOP + input.y + input.h / 2.))
+        } else {
+            let ctrl = &b.tabs.current().layout.as_ref().unwrap().forms[0];
+            assert_eq!(ctrl.kind, FieldKind::Password);
+            let r = ctrl.rect;
+            ((r.x0 + r.x1) / 2, fp::px(VIEW_TOP) + (r.y0 + r.y1) / 2)
+        };
+        b.touch(TOUCH_DOWN, x, y);
+        b.touch(TOUCH_UP, x, y);
+        assert!(matches!(b.edit, EditMode::Form(_)));
+        b.keys.stand();
+        // Logical centers on the letter page, measured from the top of the keyboard.
+        for (x, y, key) in [
+            (304., 39., Key::Char('o')),
+            (286., 88., Key::Char('k')),
+            (180., 184., Key::Space),
+            (180., 184., Key::Space),
+            (109., 136., Key::Char('x')),
+        ] {
+            let (x, y) = (fp::px(x), keyboard::TOP + fp::px(y));
+            assert_eq!(b.keys.key_at(x, y), Some(key));
+            b.touch(TOUCH_DOWN, x, y);
+            b.touch(TOUCH_UP, x, y);
+        }
+        assert_eq!(b.tabs.current().form_values[&0], "ok  x");
+    }
+
+    #[test]
+    fn native_password_preserves_fast_spaces() {
+        let url = Url::parse("https://example.test/login").unwrap();
+        let fetched = prepare(
+            "login",
+            net::LoadedPage {
+                page: net::Page {
+                    url: url.clone(),
+                    status: 200,
+                    content_type: "text/html".into(),
+                    body: br#"<!DOCTYPE html><form><input name="sample" type="password"></form>"#.to_vec(),
+                },
+                security: net::SecurityState::SecureHttps,
+                from_cache: false,
+                downgraded: false,
+                stripped_params: 0,
+            },
+            false,
+            None,
+            0,
+        );
+        check_password_spaces(LoadPayload::Native(fetched), url, false);
+    }
+
+    #[test]
+    fn glass_password_preserves_fast_spaces() {
+        let url = Url::parse("https://example.test/login").unwrap();
+        let json = br##"{
+            "v":2, "session":"sample", "url":"https://example.test/login", "title":"login",
+            "bg":"#ffffff", "w":360, "h":636, "vw":360, "vh":636, "scroll_y":0,
+            "seq":1, "mode":"tiles", "tile_h":636, "tile_count":1, "links":[],
+            "inputs":[{"id":"pw","x":16,"y":64,"w":328,"h":42,"kind":"password","val":"","ph":""}]
+        }"##;
+        let payload = LoadPayload::Glass {
+            page: vds::parse_vds_json(json).unwrap(),
+            frame: None,
+            initial_tile: None,
+            fetch_ms: 0,
+            auto_escalated: false,
+        };
+        check_password_spaces(payload, url, true);
+    }
 
     #[test]
     fn start_page_respects_system_band_in_both_themes() {

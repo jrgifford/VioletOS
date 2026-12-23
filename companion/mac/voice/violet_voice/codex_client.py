@@ -15,7 +15,7 @@ class NodeMissing(FileNotFoundError):
 
 
 class CodexClient:
-    def __init__(self, on_event, command=None):
+    def __init__(self, on_event, command=None, provider="codex"):
         bridge_dir = Path(__file__).resolve().parents[1] / "codex-bridge"
         self.cwd = bridge_dir
         self.on_event = on_event
@@ -25,6 +25,9 @@ class CodexClient:
         self.closed = False
         # Violet Agent sets VIOLET_NODE_BIN to the Node it bundles.
         node_bin = os.environ.get("VIOLET_NODE_BIN") or os.environ.get("ROSE_NODE_BIN") or "node"
+        env = dict(os.environ)
+        if provider != "codex":
+            env["VIOLET_BRIDGE_PROVIDER"] = provider
         try:
             self.process = subprocess.Popen(
                 command or [node_bin, str(bridge_dir / "bridge.mjs")],
@@ -35,6 +38,7 @@ class CodexClient:
                 encoding="utf-8",
                 errors="strict",
                 bufsize=1,
+                env=env,
             )
         except FileNotFoundError as exc:
             if command:

@@ -37,9 +37,15 @@ impl Cap {
     pub const BLUETOOTH: Cap = Cap(CAP_BLUETOOTH);
     pub const JIT: Cap = Cap(CAP_JIT);
     pub const LLM: Cap = Cap(CAP_LLM);
+    /// Sentinel grants are 16-bit. Display already uses bit 14 for a
+    /// one-time screen capture. Only translate at the prompt boundary.
+    pub const USB_SERIAL: Cap = Cap(1 << 14);
+    pub fn display_word(self) -> u32 {
+        if self == Self::USB_SERIAL { CAP_USB_SERIAL } else { self.0 }
+    }
     /// What the prompt says the app wants to do.
     pub fn words(self) -> Option<&'static str> {
-        cap_words(self.0)
+        cap_words(self.display_word())
     }
     pub fn named(name: &str) -> Option<Cap> {
         Some(match name {
@@ -49,6 +55,7 @@ impl Cap {
             "camera" => Cap::CAMERA,
             "bluetooth" => Cap::BLUETOOTH,
             "jit" => Cap::JIT,
+            "usb-serial" => Cap::USB_SERIAL,
             "llm" => Cap::LLM,
             "hci" => Cap::HCI,
             _ => return None,
@@ -304,6 +311,7 @@ impl CableTouches {
 pub fn needs_a_hand(line: &str, agent: bool) -> bool {
     let mut w = line.split_whitespace();
     match (w.next(), w.next(), w.next()) {
+        (Some("meter"), Some("allow" | "revoke"), _) => true,
         (Some("update"), Some("hand" | "manifest" | "ask" | "keep" | "back"), _) => !agent,
         (Some("set"), Some("agent.cmd"), Some(value)) => value.split_once(':').is_some_and(|(_, verb)| matches!(verb, "offer_accept" | "offer_try")),
         _ => false,

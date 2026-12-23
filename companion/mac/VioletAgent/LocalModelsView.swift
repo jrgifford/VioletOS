@@ -51,6 +51,7 @@ struct LocalModelsViewActions {
     var onRetryInstall: (String) -> Void
     var onStartModel: (String) -> Void
     var canChooseBuilder: Bool
+    var defaultCloudName: String = "ChatGPT"
     var onRefresh: () -> Void
 }
 
@@ -177,45 +178,64 @@ struct ModelsStateWord: View {
     }
 }
 
-/// The ChatGPT account: connected, or the key that connects it. It is an account, not a model on this Mac,
-/// so it stands in a section of its own.
+/// A cloud account row (ChatGPT or Google Antigravity): connected, or the key that connects it.
 struct ModelsAccountRow: View {
+    var title: String = "ChatGPT"
+    var subtitle: String = "Harder questions and app builds, on your ChatGPT plan"
+    var subtitleIsProblem: Bool = false
     let connected: Bool
+    var isDefault: Bool = false
+    var makeDefault: (() -> Void)? = nil
     let connect: (() -> Void)?
+    var installTitle: String = "Install"
+    var installHint: String? = nil
+    var install: (() -> Void)? = nil
     var signOut: (() -> Void)? = nil
 
     var body: some View {
         HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 2) {
-                Text("ChatGPT")
+                Text(title)
                     .font(Violet.text(15).weight(.medium))
                     .foregroundStyle(Violet.ink)
-                Text("Harder questions and app builds, on your ChatGPT plan")
+                Text(subtitle)
                     .font(Violet.text(13))
-                    .foregroundStyle(Violet.inkSoft)
+                    .foregroundStyle(subtitleIsProblem ? Violet.problemInk : Violet.inkSoft)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("ChatGPT, harder questions and app builds, on your ChatGPT plan")
-            .accessibilityValue(connected ? "Connected" : "Not connected")
+            .accessibilityLabel("\(title), \(subtitle.lowercased())")
+            .accessibilityValue(connected ? (isDefault ? "Connected, default" : "Connected") : "Not connected")
 
             if connected {
-                ModelsStateWord(text: "Connected", ready: true)
+                ModelsStateWord(text: isDefault ? "Default" : "Connected", ready: true)
                     .accessibilityHidden(true)
+                if !isDefault, let makeDefault {
+                    Button("Set default", action: makeDefault)
+                        .buttonStyle(Pill(kind: .raised, height: 28))
+                        .fixedSize()
+                        .accessibilityLabel("Set \(title) as default cloud agent")
+                }
                 if let signOut {
                     Button("Sign out", action: signOut)
                         .buttonStyle(Pill(kind: .raised, height: 28))
                         .fixedSize()
-                        .accessibilityLabel("Sign out of ChatGPT")
+                        .accessibilityLabel("Sign out of \(title)")
                 }
+            } else if connect == nil, let install {
+                Button(installTitle, action: install)
+                    .buttonStyle(Pill(kind: .dark, height: 28))
+                    .fixedSize()
+                    .accessibilityLabel("\(installTitle) \(title)")
+                    .accessibilityHint(installHint ?? "Opens the \(title) installation instructions in your browser")
             } else {
                 Button("Connect") { connect?() }
                     .buttonStyle(Pill(kind: .dark, height: 28))
                     .fixedSize()
                     .disabled(connect == nil)
-                    .accessibilityLabel("Connect ChatGPT")
-                    .accessibilityHint("Signs in with your ChatGPT account")
+                    .accessibilityLabel("Connect \(title)")
+                    .accessibilityHint("Signs in with your \(title) account")
             }
         }
         .padding(.horizontal, ModelsLayout.inset)
@@ -323,7 +343,8 @@ extension ModelRowItem {
         case ("handset-dictation", .off): return "Asks for permission the first time you dictate"
         case ("phone-app-llm", .paused): return "Off for this phone"
         case ("phone-app-llm", .unavailable): return Self.needsInkling
-        case ("local-builder", .off) where detail?.hasPrefix("Inactive") == true: return "Builds go to ChatGPT"
+        case ("local-builder", .off) where detail?.hasPrefix("Inactive") == true:
+            return detail?.contains("Antigravity") == true ? "Builds go to Google Antigravity" : "Builds go to ChatGPT"
         case ("local-builder", _): return Self.needsInkling
         default: return nonEmptyDetail ?? purpose
         }
@@ -504,7 +525,7 @@ private struct ModelRowView: View {
     private var rowFace: ModelRowFace {
         guard showsBuilderSwitch else { return item.face(actions) }
         let line: String
-        if !localBuilds { line = "New builds go to ChatGPT" }
+        if !localBuilds { line = "New builds go to \(actions.defaultCloudName)" }
         else if item.action == .installInkling { line = "Install Inkling 2 Mini to build locally" }
         else if item.state == .unavailable { line = "Check Inkling 2 Mini to build locally" }
         else { line = "New builds use Inkling 2 Mini on this Mac" }
@@ -950,7 +971,7 @@ struct LocalModelsListView: View {
         case "voice-asr-final": return "Final transcript"
         case "voice-turn": return "Detects turn end"
         case "voice-tts": return "Speaks replies"
-        case "local-builder": return "Builds apps without ChatGPT"
+        case "local-builder": return "Builds apps without a cloud account"
         case "phone-app-llm": return "Answers apps on your phone"
         case "violet-shield": return "Safety checks for your phone"
         case "handset-dictation": return "Dictation for your phone"
@@ -981,7 +1002,8 @@ struct AgentModelDetailsView: View {
                 onResumeInstall: model.resumeInstall,
                 onRetryInstall: model.retryInstall,
                 onStartModel: model.startModel,
-                canChooseBuilder: model.codexSignIn == .signedIn,
+                canChooseBuilder: !AppDelegate.shared.isLocalOnlyMode && (model.codexSignIn == .signedIn || model.antigravitySignIn == .signedIn),
+                defaultCloudName: AppDelegate.shared.effectiveCloudProvider.displayName,
                 onRefresh: { model.refreshLocalModels(forceProbe: true) }
             )
         )
@@ -1019,7 +1041,8 @@ struct HostLocalModelsView: View {
                 onResumeInstall: host.resumeInstall,
                 onRetryInstall: host.retryInstall,
                 onStartModel: host.startModel,
-                canChooseBuilder: host.tenants.values.contains { $0.codexSignIn == .signedIn },
+                canChooseBuilder: !host.isLocalOnlyMode && (host.codexConnected || host.antigravitySignIn == .signedIn),
+                defaultCloudName: host.effectiveCloudProvider.displayName,
                 onRefresh: { host.refreshLocalModels(forceProbe: true) }
             ),
             scrolls: scrolls,

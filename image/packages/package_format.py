@@ -1,5 +1,6 @@
-"""Wire formats shared with the supervisor. One MiB per boot catalog on QEMU,
-1.4375 MiB on the handset (HANDSET_LIMIT).
+"""Wire formats shared with the supervisor. The factory catalog in a 64-bit
+boot image holds up to 1.9375 MiB (FACTORY_LIMIT); an installed one what its
+board's banks hold (catalog_limit).
 
 A package is a VPK2 record: header[24] | image[size] | signature trailer[80]
 (sign.py). inspect() checks a record's shape; given the pinned keys it also
@@ -20,25 +21,42 @@ import struct
 import sys
 
 LIMIT = 1 << 20
-# The handset's built-in and installed catalogs: its catalog banks
+# The Moto G Pure's installed catalogs: its catalog banks
 # (system/package-manager/catalog_volume.rs LIMIT under package_catalog) and
-# the supervisor's CATALOG_LIMIT. Both QEMU architectures reserve
-# 2 MiB catalog windows (supervisor.c, tools/run.py), so they take as much.
+# the supervisor's CATALOG_LIMIT. The banks end just below the installed apps
+# at 20 MiB of boot_b, so this cannot grow without moving those.
 HANDSET_LIMIT = 0x170000
+# QEMU's installed catalogs: 2 MiB windows (supervisor.c, tools/run.py) and
+# two banks in the 4 MiB package disk.
+QEMU_LIMIT = 0x1F0000
+# The factory catalog of every 64-bit image. It is part of the supervisor's
+# image, not of a bank, so only the root task's window bounds it (ROOT_BYTES in
+# targets/qemu64/stack.py and both handsets' builds), which leaves the
+# supervisor's own code, data and stack more than a MiB beside it.
+FACTORY_LIMIT = 0x1F0000
 
 
 def catalog_limit(target, arch=None):
     """The largest catalog the supervisor of `target` (built for `arch`) boots."""
-    if target in ("moto", "qemu"):
-        return HANDSET_LIMIT
-    return LIMIT
+    return {"moto": HANDSET_LIMIT, "qemu": QEMU_LIMIT}.get(target, LIMIT)
+
+
+def factory_limit(target, arch=None):
+    """The largest catalog built into the boot image of `target` for `arch`.
+    On a handset it may be larger than catalog_limit: that image boots, but
+    installing a single package (the supervisor then writes the whole set to a
+    bank) is refused until the set fits one. The 32-bit images keep their
+    1.5 MiB window (platform/sel4/loader/build.py)."""
+    return HANDSET_LIMIT if selected_arch(arch) == "aarch32" else FACTORY_LIMIT
+
+
 HEADER = 24
 # "VSG1", key ID, security version, target tag, then the raw P-256 signature.
 TRAILER = 80
 
 
 # Services whose stack is outside their image (supervisor.c own_stack) may
-# fill 0x80000 bytes, the Open Runtime (24) 0xB0000 (supervisor.c
+# fill 0x80000 bytes, the Open Runtime (24) 0xC0000 (supervisor.c
 # OPEN_WINDOW); Runtime (3) 0x38000; the rest 0x3E000.
 # supervisor.c TOTAL - 1: the most records a catalog may hold (parse).
 MAX_RECORDS = 31
@@ -49,7 +67,7 @@ def package_window(identity):
     if identity == 3:
         return 0x38000
     if identity == 24:
-        return 0xB0000
+        return 0xC0000
     return 0x80000 if identity in OWN_STACK else 0x3E000
 
 

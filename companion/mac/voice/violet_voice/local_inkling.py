@@ -41,6 +41,40 @@ _APP_RETRY_RE = re.compile(
 _EMULATOR_INTENT_RE = re.compile(r"\b(emulator|qemu|reboot|logs?|initfs)\b", re.IGNORECASE)
 
 
+# A request to revise an app can omit every tool keyword ("make the puzzle game brighter").
+# Keep this narrower than needs_tools: merely mentioning an app is still ordinary chat.
+_APP_EDIT_RE = re.compile(
+    r"^(?:(?:okay|hey|violet|please)[, ]+)*(?:(?:can|could|would|will) you (?:please )?)?"
+    r"(?:(?:change|update|edit|modify|fix|redesign|improve|customize)\b|"
+    r"make (?:the|my|our|this|that)\b|add\b[^.!?]{1,120}\bto\b)"
+    r"[^.!?]{0,120}\b(?:game|app)\b",
+    re.IGNORECASE,
+)
+
+
+def _app_edit_turn(text: str, history: list[dict]) -> bool:
+    if _APP_EDIT_RE.search(text):
+        return True
+    # A short answer to a revision question can be just a color. Don't carry
+    # this route past a topic change, a completed edit or a chat reset.
+    if len(history) < 2 or not text or len(text.split()) > 16 or "?" in text:
+        return False
+    if re.match(r"(?:never ?mind|forget it|thanks?|thank you|hello|hi|tell me|what|why|how)\b", text, re.I):
+        return False
+    previous = history[-1]["content"].strip()
+    if not (previous.endswith("?") or re.search(r"\bask\b.*\bwhat\b.*\bchang(?:e|ed)\b", previous, re.I)):
+        return False
+    # On reopening a stuck chat, the same clarification may already have
+    # followed several answers. Only look through that exact repeated reply.
+    for i in range(len(history) - 1, 0, -2):
+        request, reply = history[i - 1], history[i]
+        if reply["role"] != "assistant" or request["role"] != "user" or reply["content"].strip() != previous:
+            break
+        if _APP_EDIT_RE.search(request["content"].strip()):
+            return True
+    return False
+
+
 def needs_tools(text: str, history: list[dict] | None = None, emulator_tools: bool = False) -> bool:
     """Fast intent check: pure conversation skips tool schemas so nano_server force-prefills
     `<|message_model|><|content_text|>` (zero thinking tokens, ~300-480ms warm turns)."""
@@ -428,6 +462,13 @@ class LocalInklingChat:
         if not self.ready.is_set():
             raise InklingUnavailable("Inkling 2 Mini is not ready")
         with self._lock:
+            if cancelled():
+                return ""
+            text = text.strip()
+            edit = _app_edit_turn(text, self.history)
+            if edit and not self.local_only:
+                # Hand off before Inkling can speak or remember a speculative reply.
+                return None
             sys_prompt = self.system()
             if self.local_only:
                 sys_prompt += (
@@ -440,9 +481,9 @@ class LocalInklingChat:
             if retry_app:
                 sys_prompt += ("\nThe owner explicitly asked to retry an app build. Call build_app with the full app "
                                "requirements from this conversation. If you don’t know the requirements, ask for them.")
-            messages = [{"role": "system", "content": sys_prompt}, *self.history, {"role": "user", "content": text.strip()}]
-            use_tools = (self.local_only or self.tool_executor is not None) and needs_tools(
-                text, self.history, emulator_tools=self.emulator_tools
+            messages = [{"role": "system", "content": sys_prompt}, *self.history, {"role": "user", "content": text}]
+            use_tools = (self.local_only or self.tool_executor is not None) and (
+                edit or needs_tools(text, self.history, emulator_tools=self.emulator_tools)
             )
             tools = (
                 VIOLET_LOCAL_TOOLS + ([EMULATOR_CAPABILITY_LOCAL_TOOL] if self.emulator_tools else [])
@@ -550,7 +591,7 @@ class LocalInklingChat:
 
                 if cancelled() or not content.strip():
                     return ""
-                self.history.append({"role": "user", "content": text.strip()})
+                self.history.append({"role": "user", "content": text})
                 self.history.append({"role": "assistant", "content": content})
                 self._trim()
                 return content

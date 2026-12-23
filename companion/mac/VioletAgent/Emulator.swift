@@ -5129,6 +5129,8 @@ struct PhonePanel: View {
     @ObservedObject var emulator: Emulator
     let close: () -> Void
     let pair: () -> Void
+    var compact: (() -> Void)? = nil
+    var showChat = false
     @ObservedObject private var host = AppDelegate.shared
     @ObservedObject private var phoneTwin = AppDelegate.shared.phoneTwinSync
     @State private var showingControls = false
@@ -5201,9 +5203,10 @@ struct PhonePanel: View {
                     }
                 }
                 options
-                Button(action: close) { Image(systemName: "sidebar.right") }
+                Button(action: close) { Image(systemName: showChat ? "sidebar.left" : "sidebar.right") }
                     .buttonStyle(RoundKey(dark: false, size: 28))
-                    .accessibilityLabel("Hide Preview").help("Hide Preview  ⌘3")
+                    .accessibilityLabel(showChat ? "Show chat" : "Hide Preview")
+                    .help(showChat ? "Show chat" : "Hide Preview  ⌘3")
                     .accessibilityIdentifier("phone_panel.close")
             }
             .frame(minHeight: 56)
@@ -5270,6 +5273,7 @@ struct PhonePanel: View {
 
     private var options: some View {
         Menu {
+            if let compact { Button("Hide chat", action: compact) }
             Button("How to use Preview") { helpOpen = true }
             if let key = sourceKey {
                 Button("Sync from Phone") { sync(key) }

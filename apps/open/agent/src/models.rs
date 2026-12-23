@@ -3,12 +3,14 @@ use serde_json::{json, Value};
 use std::time::{Duration, Instant};
 use violet::faceplate as fp;
 
-pub const IDS: [&str; 3] = ["local", "bro", "codex"];
+pub const IDS: [&str; 4] = ["local", "bro", "codex", "antigravity"];
+pub const REQUIRED_IDS: [&str; 3] = ["local", "bro", "codex"];
 pub fn label(id: &str) -> &'static str {
     match id {
         "local" => "Violet",
         "bro" => "Bro",
         "codex" => "ChatGPT",
+        "antigravity" => "Antigravity",
         _ => "Model",
     }
 }
@@ -84,7 +86,10 @@ impl ModelPicker {
         let mut parsed = Vec::new();
         for id in IDS {
             let Some(option) = options.iter().find(|o| o["id"] == id) else {
-                return false;
+                if REQUIRED_IDS.contains(&id) {
+                    return false;
+                }
+                continue;
             };
             let Some(available) = option["available"].as_bool() else {
                 return false;
@@ -99,6 +104,9 @@ impl ModelPicker {
                     .take(100)
                     .collect(),
             });
+        }
+        if !parsed.iter().any(|o| o.id == selected) {
+            return false;
         }
         // Authenticated records can cross when the direct and relay paths
         // overlap. A late receipt may settle our request but cannot roll
@@ -212,6 +220,7 @@ impl ModelPicker {
             let explanation = match id.as_str() {
                 "local" => "Answers come from Violet on your Mac.",
                 "bro" => "Bro uses its own separate chat history.",
+                "antigravity" => "This chat’s context is shared with Google Antigravity through your Mac.",
                 _ => "This chat’s context is shared with ChatGPT through your Mac.",
             };
             let words = super::faceplate::model_words(f, explanation, 288.);
@@ -237,7 +246,7 @@ impl ModelPicker {
             return;
         }
         for (i, id) in IDS.iter().enumerate() {
-            let y = top + 48. + i as f32 * 52.;
+            let y = top + 44. + i as f32 * 42.;
             let option = self.options.iter().find(|option| option.id == *id);
             let available = self.ready && option.is_some_and(|option| option.available);
             let title = label(id);
@@ -272,7 +281,7 @@ impl ModelPicker {
                     fp::t().caption,
                     &f.fit(fp::t().caption, reason, 292.),
                     32.,
-                    y + 25.,
+                    y + 21.,
                     dim,
                 );
             }
@@ -375,8 +384,8 @@ impl super::Agent {
             }
             self.models.open = false;
             self.models.error.clear();
-            if (20. ..340.).contains(&x) && (top + 44. ..top + 204.).contains(&y) {
-                let index = ((y - top - 44.) / 52.) as usize;
+            if (20. ..340.).contains(&x) && (top + 44. ..top + 212.).contains(&y) {
+                let index = ((y - top - 44.) / 42.) as usize;
                 if let Some(id) = IDS.get(index) {
                     if !self.chat.pending.is_empty() {
                         self.show_picker_error("Wait for your messages to send.");
@@ -415,7 +424,21 @@ impl super::Agent {
 mod tests {
     use super::*;
     fn state() -> Value {
-        json!({"t":"chat_models","selected":"local","revision":"r1","options":[{"id":"local","available":true},{"id":"bro","available":false,"reason":"Sign in on Mac"},{"id":"codex","available":true}]})
+        json!({"t":"chat_models","selected":"local","revision":"r1","options":[{"id":"local","available":true},{"id":"bro","available":false,"reason":"Sign in on Mac"},{"id":"codex","available":true},{"id":"antigravity","available":true}]})
+    }
+    #[test]
+    fn antigravity_can_be_chosen_and_acknowledged() {
+        let mut picker = ModelPicker::new();
+        assert!(picker.receive(&state()));
+        let request = picker.choose("antigravity", Instant::now()).unwrap();
+        assert_eq!(request["id"], "antigravity");
+        let mut ack = state();
+        ack["selected"] = json!("antigravity");
+        ack["request_id"] = request["request_id"].clone();
+        ack["revision"] = json!("r2");
+        assert!(picker.receive(&ack));
+        assert_eq!(picker.selected.as_deref(), Some("antigravity"));
+        assert!(!picker.pending());
     }
     #[test]
     fn mac_ack_owns_selection_and_unavailable_choice_explains_why() {

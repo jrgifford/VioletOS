@@ -251,8 +251,8 @@ fn lay(fonts: &Typography, style: Style, text: &str, width: f32) -> Vec<(usize, 
             }
             while fonts.width(style, &para[start..end]) > width {
                 let mut cut = start;
-                for (offset, ch) in para[start..end].char_indices() {
-                    let next = start + offset + ch.len_utf8();
+                for offset in violet::text::cluster_ends(&para[start..end]) {
+                    let next = start + offset;
                     if cut > start && fonts.width(style, &para[start..next]) > width {
                         break;
                     }
@@ -1081,6 +1081,7 @@ impl Notes {
     // ------------------------------------------------------------ keys
 
     fn input(&mut self, k: Key) {
+        if self.keys.emoji_search_input(k) { return; }
         match self.page {
             Page::Edit(i) => {
                 let note = &mut self.book.notes[i];
@@ -1357,6 +1358,7 @@ impl Notes {
         // (a key held as it went is at rest when the screen is seen again, not springing up)
         self.presses.clear();
         self.on_keys = false;
+        self.keys.cancel_emoji_touch();
         if let Some(i) = self.swipe.committed() {
             self.erase(i);
         }
@@ -1619,6 +1621,23 @@ mod tests {
     }
 
     #[test]
+    fn losing_focus_cancels_a_held_emoji_delete() {
+        let _look = dressed(&[]);
+        let mut notes = fresh("emoji-delete-focus");
+        let mut text = "Draft❤️".to_string();
+        notes.keys.press(Key::Page(keyboard::Page::Emoji), &mut text, NOTE_MAX);
+        let x = fp::px(343.0);
+        let y = fp::px(H - fp::tokens::device::HANDSET.safe_bottom - 20.0);
+        assert_eq!(notes.keys.touch(device::TOUCH_DOWN, x, y, &text), vec![Key::Back]);
+        assert!(notes.keys.next_tick().is_some());
+
+        notes.let_go();
+        assert!(notes.keys.next_tick().is_none());
+        assert!(notes.keys.tick().0.is_empty());
+        assert!(notes.keys.touch(device::TOUCH_UP, x, y, &text).is_empty());
+    }
+
+    #[test]
     fn the_deck_rides_on_the_keyboard_and_a_compact_key_is_lower() {
         {
             let _look = dressed(&[]);
@@ -1757,6 +1776,10 @@ mod tests {
         let parts = lay(&f, style, &long, 312.0);
         assert!(parts.len() > 1 && parts.iter().all(|&(a, b)| f.width(style, &long[a..b]) <= 312.0));
         assert_eq!(parts.iter().map(|&(a, b)| b - a).sum::<usize>(), long.len());
+        let family = "👨‍👩‍👧‍👦";
+        let emojis = family.repeat(4);
+        let parts = lay(&f, style, &emojis, f.width(style, family) + 0.1);
+        assert_eq!(parts.iter().map(|&(a, b)| &emojis[a..b]).collect::<Vec<_>>(), [family; 4]);
     }
 
     #[test]

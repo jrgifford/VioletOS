@@ -42,6 +42,9 @@ final class AgentModel: ObservableObject {
 
     func prepareTypedChat() {
         guard !typedChat.inTurn else { return }
+        if backendKind == .antigravity || backendKind == .codex {
+            typedChat.setCloudProvider(backendKind == .antigravity ? .antigravity : .codex)
+        }
         syncTypedChat(typedChat.lines)
         typedChat.setConversationContext(handsetTexts.conversation != nil ? handsetContext : activeConversationContext)
         let ledger = ConversationLedger.of(self)
@@ -55,12 +58,12 @@ final class AgentModel: ObservableObject {
     /// Use the private cloud thread only when speech is unavailable. Startup of
     /// an installed voice worker keeps its existing per-device route.
     var usesTypedChat: Bool {
-        ChatSendRouter.usesTypedChat(chatGPT: backendKind == .codex, speech: speechEnabled,
+        ChatSendRouter.usesTypedChat(chatGPT: backendKind == .codex || backendKind == .antigravity, speech: speechEnabled,
                                      voiceModels: voiceModelsDownloaded, typedTurn: typedChat.inTurn)
     }
 
     func activateVoiceConversation() {
-        guard backendKind == .codex else { return }
+        guard backendKind == .codex || backendKind == .antigravity else { return }
         let held = typedChat.queueHeld  // before the pause, which holds what waits too
         typedChat.pause()
         moveTypedQueue(held: held)
@@ -78,7 +81,8 @@ final class AgentModel: ObservableObject {
     private var voiceContext: [[String: Any]] {
         host.modelChoices.voiceContext(handsetTexts.conversation != nil ? handsetContext.map { ($0.user, $0.text, $0.said) }
                                            : activeConversationContext.map { ($0.user, $0.text, $0.said) },
-                                       onMac: backendKind != .codex)
+                                       onMac: backendKind != .codex && backendKind != .antigravity,
+                                       provider: backendKind == .antigravity ? .antigravity : .codex)
     }
 
     // MARK: the chosen model
@@ -107,7 +111,7 @@ final class AgentModel: ObservableObject {
     private func voiceDecision(broPaired: Bool) -> ModelDecision {
         host.modelChoices.decision(ModelProvider(rawValue: backendKind.rawValue) ?? .local) {
             $0.path = .voiceWorker
-            $0.signedIn = codexSignIn.signedIn
+            $0.signedIn = backendKind == .antigravity ? antigravitySignIn.signedIn : codexSignIn.signedIn
             $0.needsNewChatFor = needsNewChatFor
             $0.answering = modelPickerReplyInFlight ? answeringRoute : nil
             $0.unacknowledged = voiceReady && acknowledgedModel < ((agent as? VoiceAgent)?.chatModelSeq ?? 0)
@@ -121,21 +125,26 @@ final class AgentModel: ObservableObject {
     /// Whether the composer may send, and what to say when not; the sendMacChat hook gives the same answer.
     var composer: (canCompose: Bool, hint: String) {
         if usesTypedChat {
-            if codexSignIn == .required, typedChat.status != .ready { return (false, "Sign in to ChatGPT to send messages here.") }
+            if backendKind == .antigravity {
+                if antigravitySignIn == .required, typedChat.status != .ready { return (false, "Sign in to Google Antigravity to send messages here.") }
+            } else if codexSignIn == .required, typedChat.status != .ready {
+                return (false, "Sign in to ChatGPT to send messages here.")
+            }
             return HostModel.macComposer(typedChat)
         }
         if let why = modelDecision.refusal { return (false, why) }
         if canCompose { return (true, "") }
         if backendKind == .codex, let hint = codexSignIn.hint { return (false, hint) }
+        if backendKind == .antigravity, let hint = antigravitySignIn.hint(for: "Google Antigravity") { return (false, hint) }
         return (false, speechEnabled ? "Available when the models are running" : "The agent is off on this Mac")
     }
 
     /// A new choice: the worker is told, and what waited for one goes.
     func modelChoiceChanged(_ provider: ModelProvider) {
-        if provider == .codex { typedChat.choiceChanged() }
+        if provider == .codex || provider == .antigravity { typedChat.choiceChanged() }
         guard provider.rawValue == backendKind.rawValue else { return }
         modelNotice = nil
-        if provider == .codex { syncChatModel() }
+        if provider == .codex || provider == .antigravity { syncChatModel() }
         if provider == .bro { (agent as? BroAgent)?.setTaskRoute(host.modelChoices.broPick) }
         releaseHeld()
     }
@@ -171,10 +180,70 @@ final class AgentModel: ObservableObject {
         if usesTypedChat, codexSignIn == .signedIn { drainHandsetTexts() }
     }
 
-    /// The voice worker has what goes with the next ChatGPT message. Nothing is sent twice.
+    /// The voice worker has what goes with the next cloud message. Nothing is sent twice.
     func syncChatModel() {
-        if backendKind == .codex { (agent as? VoiceAgent)?.setChatModel(host.modelChoices.route(.voiceWorker)) }
+        if backendKind == .codex { (agent as? VoiceAgent)?.setChatModel(host.modelChoices.route(.voiceWorker, provider: .codex)) }
+        else if backendKind == .antigravity { (agent as? VoiceAgent)?.setChatModel(host.modelChoices.route(.voiceWorker, provider: .antigravity)) }
     }
+
+    func markAntigravityAccountChangedIfRunning() {
+        if backendKind == .antigravity && voiceReady { workerAccountChanged = true }
+    }
+
+    func syncAntigravity(status: CodexSignIn, login: AntigravityLogin?, signedOut: Bool = false, runMissions: Bool = false) {
+        antigravitySignIn = status
+        activeAntigravityLogin = (status == .signedIn && !host.isLocalOnlyMode) ? login : nil
+        if status == .signedIn, let login, !host.isLocalOnlyMode {
+            if typedChat.cloudProvider == .antigravity { typedChat.signedInElsewhere() }
+            syncPreferredAppBackend()
+            if backendKind == .antigravity {
+                handsetHeld = false
+                ConversationLedger.of(self).releaseHold()
+                if speechEnabled && voiceModelsDownloaded && !voiceReady && !voiceStarting && !forceLocalInkling {
+                    startVoice(login: nil, antigravityLogin: login, nanoPort: nanoServer?.port ?? 8080)
+                }
+            }
+            if runMissions { runQueuedMission() }
+        } else if signedOut {
+            workerSignedOut = true
+            syncPreferredAppBackend()
+            if typedChat.cloudProvider == .antigravity, typedChat.status != .signIn { typedChat.signedOut() }
+        } else {
+            syncPreferredAppBackend()
+        }
+        sendChatModels()
+        refreshLocalModels()
+    }
+
+    func syncPreferredAppBackend() {
+        if host.isLocalOnlyMode {
+            if let port = nanoServer?.port {
+                setAppBackend(.chat(port: port), label: "Inkling 2 Mini (local)")
+            } else {
+                setAppBackend(nil, label: "")
+            }
+            return
+        }
+        let preferred = host.effectiveCloudProvider
+        if preferred == .antigravity, let agy = activeAntigravityLogin {
+            setAppBackend(.antigravity(binary: agy.binary), label: "Google Antigravity")
+        } else if let login = activeLogin {
+            setAppBackend(.codex(home: login.home.path, provider: nil), label: "ChatGPT")
+        } else if let agy = activeAntigravityLogin {
+            setAppBackend(.antigravity(binary: agy.binary), label: "Google Antigravity")
+        } else if let port = nanoServer?.port {
+            setAppBackend(.chat(port: port), label: "Inkling 2 Mini (local)")
+        } else {
+            setAppBackend(nil, label: "")
+        }
+    }
+
+    func antigravityReady() {
+        if usesTypedChat, backendKind == .antigravity, antigravitySignIn == .signedIn { drainHandsetTexts() }
+    }
+
+    func signInToAntigravity() { host.signInToAntigravity() }
+    func cancelAntigravitySignIn() { host.cancelAntigravitySignIn() }
 
     /// Bro's list came and has the model chosen: the route goes to it again, and what it could not run before.
     func retryBroRoute() {
@@ -193,20 +262,20 @@ final class AgentModel: ObservableObject {
         sendChatModels()
     }
 
-    /// Another phone began a new chat after the account changed: this one's open ChatGPT session starts empty too.
+    /// Another phone began a new chat after the account changed: this one's open cloud session starts empty too.
     func forgetCloudContext() {
         typedChat.forget()
-        guard backendKind == .codex else { return }
+        guard backendKind == .codex || backendKind == .antigravity else { return }
         forgetHandsetWords()
         (agent as? VoiceAgent)?.setConversation([])
     }
 
     var hasConversation: Bool { !handsetTexts.history.isEmpty || !activeConversationContext.isEmpty }
 
-    /// The phone's saved conversation was said under another ChatGPT account: it ends, on the phone as well. One
+    /// The phone's saved conversation was said under another cloud account: it ends, on the phone as well. One
     /// that Violet or Bro answers goes on; what was said in it before now is never given to the new account.
     func forgetHandsetWords() {
-        guard backendKind == .codex, !handsetTexts.history.isEmpty else { return }
+        guard backendKind == .codex || backendKind == .antigravity, !handsetTexts.history.isEmpty else { return }
         let scope = UUID().uuidString.replacingOccurrences(of: "-", with: "").lowercased()
         do {
             guard try handsetTexts.reset(scope) else { return }
@@ -217,11 +286,12 @@ final class AgentModel: ObservableObject {
         } catch { log("Could not reset handset conversation: \(error.localizedDescription)") }
     }
 
-    /// A ChatGPT turn failed: one sentence for the Mac and the phone, and the queue waits unless the next may work.
+    /// A cloud turn failed: one sentence for the Mac and the phone, and the queue waits unless the next may work.
     private func modelFailed(_ failure: VoiceTurnFailure) {
         let why = failure.why
-        let route = failure.route ?? answeringRoute ?? host.modelChoices.route(.voiceWorker)
-        var said = failure.sentence(for: route)
+        let provider: ModelProvider = backendKind == .antigravity ? .antigravity : .codex
+        let route = failure.route ?? answeringRoute ?? host.modelChoices.route(.voiceWorker, provider: provider)
+        var said = failure.sentence(for: route, provider: provider)
         if backendKind == .codex, !failure.phoneTask {
             if host.modelChoices.refused(why, route: route, client: failure.client) {
                 needsNewChatFor = route.model
@@ -230,6 +300,18 @@ final class AgentModel: ObservableObject {
             if why == .loginRequired {
                 codexSignIn = .required
                 workerSignedOut = true
+            }
+            if why.holdsQueue { holdQueues() }
+        } else if backendKind == .antigravity, !failure.phoneTask {
+            host.modelChoices.antigravityRefused(why, route: route)
+            if why == .antigravityLoginRequired || why == .loginRequired {
+                antigravitySignIn = .required
+                activeAntigravityLogin = nil
+                workerSignedOut = true
+                sendChatModels()
+            }
+            if why == .accountChanged {
+                workerAccountChanged = true
             }
             if why.holdsQueue { holdQueues() }
         }
@@ -277,6 +359,7 @@ final class AgentModel: ObservableObject {
     }
 
     @Published private(set) var codexInstalled = Codex.cloudBinary() != nil
+    @Published private(set) var antigravitySignIn: CodexSignIn = .checking
     @Published private(set) var voiceModelsDownloaded = false
     @Published private(set) var downloadingVoiceModels = false
     @Published private(set) var modelSetupMessage: String?
@@ -302,7 +385,7 @@ final class AgentModel: ObservableObject {
     var workspaceCanRetry: Bool { workspaceFailed }
     var voiceCanStart: Bool {
         speechEnabled && backendKind != .bro && !voiceReady && !voiceStarting
-            && voiceModelsDownloaded && (backendKind == .codex || inklingAssetsInstalled)
+            && voiceModelsDownloaded && (backendKind == .codex || backendKind == .antigravity || inklingAssetsInstalled)
     }
     var localSetupHint: String? {
         backendKind == .local ? LocalModelStartup.waitHint(modelInstallSnapshot) : nil
@@ -455,8 +538,10 @@ final class AgentModel: ObservableObject {
     /// the ChatGPT sign-in open in the browser
     private var browserLogin: ChatGPTSignIn?
     private var refreshBuilderAfterBuild = false
-    /// Optional Codex app builder (when signed into ChatGPT).
-    private var builder: Codex?
+    /// Optional cloud app builder (`Codex` or `Antigravity`).
+    private var builder: (any CloudAgentSession)?
+    private var builderProvider: AppBuilderChoice?
+    private var activeAntigravityLogin: AntigravityLogin?
     private var accountCheck: Codex?
     private var builderArch: String?
     private var idleBuilder: DispatchWorkItem?
@@ -688,6 +773,7 @@ final class AgentModel: ObservableObject {
         switch appModel.backend {
         case .chat(let port): appBackendSnap = .localChat(port: port)
         case .codex: appBackendSnap = .codex
+        case .antigravity: appBackendSnap = .antigravity
         case nil: appBackendSnap = .none
         }
         let appModelSnap = AppModelRuntimeSnapshot(
@@ -1048,6 +1134,9 @@ final class AgentModel: ObservableObject {
         if backendKind == .codex {
             if let activeLogin { startChatGPTVoice(login: activeLogin) }
             else { speechState = "Sign in to ChatGPT on your Mac." }
+        } else if backendKind == .antigravity {
+            if let activeAntigravityLogin { startVoice(login: nil, antigravityLogin: activeAntigravityLogin, nanoPort: nanoServer?.port ?? 8080) }
+            else { speechState = "Sign in to Google Antigravity on your Mac." }
         } else if backendKind == .local {
             startLocalInklingStack()
         }
@@ -1083,6 +1172,9 @@ final class AgentModel: ObservableObject {
         if backendKind == .codex {
             if let activeLogin { startChatGPTVoice(login: activeLogin) }
             else { speechState = "Sign in to ChatGPT on your Mac." }
+        } else if backendKind == .antigravity {
+            if let activeAntigravityLogin { startVoice(login: nil, antigravityLogin: activeAntigravityLogin, nanoPort: nanoServer?.port ?? 8080) }
+            else { speechState = "Sign in to Google Antigravity on your Mac." }
         } else if backendKind == .local {
             startLocalInklingStack()
         }
@@ -1209,9 +1301,11 @@ final class AgentModel: ObservableObject {
             }
         case .codex:
             if started && speechEnabled && voiceModelsDownloaded { startVoiceModels() }
+        case .antigravity:
+            if started && speechEnabled && voiceModelsDownloaded { startVoiceModels() }
         }
-        // with a voice worker for ChatGPT, what waits in line is for that worker when it is ready
-        if target != .codex { typedChat.pause(); moveTypedQueue(held: false) }
+        // with a voice worker for a cloud provider, what waits in line is for that worker when it is ready
+        if target != .codex && target != .antigravity { typedChat.pause(); moveTypedQueue(held: false) }
         else if usesTypedChat {
             prepareTypedChat()
             drainHandsetTexts()  // no voice worker will come to say it is ready for the phone's messages
@@ -1239,13 +1333,13 @@ final class AgentModel: ObservableObject {
         target.onBuildUpdate = { task, instruction in
             guard let self = current(), self.building?.task == task else { return }
             self.log("build \(task): more from the owner: \(instruction)")
-            if self.useCodexBuilder && self.building?.running == true { self.builder?.say(instruction) }
+            if self.useCloudBuilder && self.building?.running == true { self.builder?.say(instruction, refused: nil) }
             else { self.building?.request += "\n" + instruction }
         }
         target.onBuildCancel = { task in
             guard let self = current(), self.building?.task == task else { return }
             self.building?.cancelled = true
-            if self.useCodexBuilder, self.builder?.activeTurn != nil { self.builder?.interrupt() }
+            if self.useCloudBuilder, self.builder?.activeTurn != nil { self.builder?.interrupt() }
             else {
                 self.reapBuilder()
                 self.buildEnded(false)
@@ -1304,7 +1398,7 @@ final class AgentModel: ObservableObject {
         refreshLocalModels()
     }
 
-    private func startVoice(login: CodexLogin?, nanoPort: Int) {
+    private func startVoice(login: CodexLogin?, antigravityLogin: AntigravityLogin? = nil, nanoPort: Int) {
         guard phone != nil, started, speechEnabled, backendKind != .bro, voiceModelsDownloaded, !downloadingVoiceModels else { return }
         agent.terminate()
         modelStartupDetail = "Loading voice models on this Mac…"
@@ -1315,13 +1409,15 @@ final class AgentModel: ObservableObject {
         needsNewChatFor = nil
         acknowledgedModel = 0
         wireBackend(voice, label: "Violet")
-        speechState = backendKind == .codex ? "Starting ChatGPT…" : "Starting Violet (Local Inkling)…"
+        speechState = backendKind == .codex ? "Starting ChatGPT…" : (backendKind == .antigravity ? "Starting Google Antigravity…" : "Starting Violet (Local Inkling)…")
         voiceStarting = true
         let emulatorTools = host.hasEmulatorCapability || phone?.isEmulator == true || Emulator.shared.osWorkspaceURL != nil
+        let accountBoundary = host.modelChoices.accountBoundary(for: backendKind == .antigravity ? .antigravity : .codex)
         if voice.start(repo: repo, support: host.support, workspace: workspace, profile: voiceProfile, name: agentName, voice: phone?.voice,
-                       log: support.appendingPathComponent("voice.log"), login: login, assistant: backendKind, nanoPort: nanoPort,
-                       emulatorTools: emulatorTools, accountSince: host.modelChoices.accountBoundary) {
-            if backendKind == .codex { voice.setChatModel(host.modelChoices.route(.voiceWorker)) }
+                       log: support.appendingPathComponent("voice.log"), login: login, antigravityLogin: antigravityLogin, assistant: backendKind, nanoPort: nanoPort,
+                       emulatorTools: emulatorTools, accountSince: accountBoundary) {
+            if backendKind == .codex { voice.setChatModel(host.modelChoices.route(.voiceWorker, provider: .codex)) }
+            else if backendKind == .antigravity { voice.setChatModel(host.modelChoices.route(.voiceWorker, provider: .antigravity)) }
             voice.setConversation(voiceContext)
             voice.phone(online: online)
             voice.setSpeakMacReplies(phoneSpeakMacReplies)
@@ -1352,8 +1448,8 @@ final class AgentModel: ObservableObject {
     func clearActiveChatState() {
         modelNotice = nil
         handsetHeld = false
-        // a worker on an older Codex, or signed in as someone else, cannot open this chat: the new one brings its own
-        let replace = backendKind == .codex && agent is VoiceAgent && (needsNewChatFor != nil || workerAccountChanged)
+        // a worker on an older client, or signed in as someone else, cannot open this chat: the new one brings its own
+        let replace = (backendKind == .codex || backendKind == .antigravity) && agent is VoiceAgent && (needsNewChatFor != nil || workerAccountChanged)
         needsNewChatFor = nil
         workerAccountChanged = false
         if replace, !handsetTypedPeer { restartForNewChat = true }
@@ -1725,11 +1821,18 @@ final class AgentModel: ObservableObject {
     }
 
     private var nextBuilder: AppBuilderChoice {
-        AppBuilderChoice.select(signedIn: activeLogin != nil,
-                                preferLocal: forceLocalInkling || AgentIsolation.defaults.bool(forKey: AppBuilderChoice.preferenceKey))
+        AppBuilderChoice.select(
+            codexSignedIn: activeLogin != nil,
+            antigravitySignedIn: activeAntigravityLogin != nil,
+            defaultCloud: host.effectiveCloudProvider,
+            preferLocal: forceLocalInkling || host.isLocalOnlyMode || AgentIsolation.defaults.bool(forKey: AppBuilderChoice.preferenceKey)
+        )
     }
 
-    private var useCodexBuilder: Bool { building?.choice == .codex && activeLogin != nil && builder?.thread != nil }
+    private var useCloudBuilder: Bool {
+        guard let choice = building?.choice, choice == builderProvider, builder?.thread != nil else { return false }
+        return (choice == .codex && activeLogin != nil) || (choice == .antigravity && activeAntigravityLogin != nil)
+    }
 
     private func reapBuilder() {
         idleBuilder?.cancel()
@@ -1739,6 +1842,7 @@ final class AgentModel: ObservableObject {
         builderServer?.stop()
         builderServer = nil
         builder = nil
+        builderProvider = nil
         localBuilder = nil
         builderArch = nil
         localCompletion = nil
@@ -1769,6 +1873,12 @@ final class AgentModel: ObservableObject {
         accountCheck?.stop()
         accountCheck = nil
         reapBuilder()
+        if !forceLocalInkling, let agyBinary = Antigravity.cloudBinary() {
+            if host.antigravitySignIn == .signedIn { syncAntigravity(status: .signedIn, login: AntigravityLogin(binary: agyBinary)) }
+            else { host.checkAntigravityAccount() }
+        } else {
+            syncAntigravity(status: .required, login: nil)
+        }
         guard !forceLocalInkling, let binary = Codex.cloudBinary() else {
             codexSignIn = .required
             activeLogin = nil
@@ -1806,7 +1916,7 @@ final class AgentModel: ObservableObject {
                 if self.host.modelChoices.accountChanged { self.workerAccountChanged = running }
                 let keepWorker = running && (self.host.modelChoices.accountChanged || !self.workerSignedOut)
                 self.appCodex = login
-                self.setAppBackend(.codex(home: login.home.path, provider: nil), label: "ChatGPT")
+                self.syncPreferredAppBackend()
                 self.dismissCodexBuildOffer()
                 if self.codexConnectionMessage != nil { self.reportCodexConnection("ChatGPT connected.") }
                 if self.speechEnabled && self.backendKind == .codex { if !keepWorker { self.startChatGPTVoice(login: login) } }
@@ -1822,7 +1932,7 @@ final class AgentModel: ObservableObject {
         })
     }
 
-    private func launchBuilder(login: CodexLogin, architecture: String, ready: @escaping (String?) -> Void) {
+    private func launchBuilder(codexLogin: CodexLogin? = nil, antigravityLogin: AntigravityLogin? = nil, architecture: String, ready: @escaping (String?) -> Void) {
         let config = UnifiedBuilderPolicy.configuration(
             hasEmulatorCapability: host.hasEmulatorCapability || Emulator.shared.on,
             isEmulatorTarget: phone?.isEmulator == true,
@@ -1834,7 +1944,22 @@ final class AgentModel: ObservableObject {
         let tools = config.attachEmulatorTools
             ? (Self.builderTools + CapabilityCatalog.codexTools(for: config.audience))
             : Self.builderTools
-        let builder = Codex("builder", workspace: workspace, instructions: config.instructions, tools: tools)
+        let builder: any CloudAgentSession
+        let providerChoice: AppBuilderChoice
+        let startSession: (@escaping (String?) -> Void) -> Void
+        if let agyLogin = antigravityLogin {
+            let agy = Antigravity("builder", workspace: workspace, instructions: config.instructions, tools: tools, sandbox: "workspace-write", effort: "high")
+            builder = agy
+            providerChoice = .antigravity
+            startSession = { agy.start(login: agyLogin, account: { _ in }, ready: $0) }
+        } else if let login = codexLogin {
+            let codex = Codex("builder", workspace: workspace, instructions: config.instructions, tools: tools)
+            builder = codex
+            providerChoice = .codex
+            startSession = { codex.start(login: login, account: { _ in }, ready: $0) }
+        } else {
+            return ready("No cloud builder login is available.")
+        }
         builder.architecture = architecture
         var denied = [support.deletingLastPathComponent(), codexHome]
         if host.hasLocalCheckout {
@@ -1848,9 +1973,11 @@ final class AgentModel: ObservableObject {
         builder.onStop = { [weak self, weak builder] in
             guard let self, let builder, self.builder === builder else { return }
             self.builder = nil
+            self.builderProvider = nil
             if self.building?.running == true { self.buildEnded(false) }
         }
         self.builder = builder
+        self.builderProvider = providerChoice
         builder.onLog = { [weak self] s in self?.log(s) }
         builder.onMessage = { [weak self, weak builder] _, text in
             guard let self, let builder, self.builder === builder else { return }
@@ -1923,7 +2050,7 @@ final class AgentModel: ObservableObject {
                 if spec.id == .screenshot {
                     let rawOut = (normalizedArgs["outputPath"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
                     if rawOut.isEmpty {
-                        // Red-Team #7: keep screenshots inside `<workspace>/screenshots/<id>.png` so sandboxed Codex("builder") can read them.
+                        // Red-Team #7: keep screenshots inside `<workspace>/screenshots/<id>.png` so sandboxed builders can read them.
                         normalizedArgs["outputPath"] = self.workspace
                             .appendingPathComponent("screenshots/\(UUID().uuidString.prefix(8)).png").path
                     }
@@ -1964,11 +2091,11 @@ final class AgentModel: ObservableObject {
                 }
                 DispatchQueue.main.async {
                     guard let self, let builder, self.builder === builder else { return }
-                    builder.start(login: login, account: { _ in }, ready: ready)
+                    startSession(ready)
                 }
             }
         } else {
-            builder.start(login: login, account: { _ in }, ready: ready)
+            startSession(ready)
         }
     }
 
@@ -2069,12 +2196,12 @@ final class AgentModel: ObservableObject {
     /// Violet always uses local speech and Inkling first. A connected account enables delegation.
     private func startLocalInklingStack() {
         guard backendKind == .local else {
-            if backendKind == .codex {
+            if backendKind == .codex || backendKind == .antigravity {
                 agent.terminate()
                 agent = VoiceAgent()
                 voiceReady = false
                 voiceStarting = false
-                speechState = "Sign in to ChatGPT on your Mac."
+                speechState = backendKind == .antigravity ? "Sign in to Google Antigravity on your Mac." : "Sign in to ChatGPT on your Mac."
             }
             return
         }
@@ -2750,7 +2877,8 @@ final class AgentModel: ObservableObject {
     private func runBuild(_ id: UUID) {
         let arch = pythonArch
         guard let choice = building?.choice else { return }
-        let switchingBuilder = choice == .local ? builder != nil : builderServer != nil
+        let switchingBuilder = (choice == .local && builder != nil)
+            || (choice != .local && (builderServer != nil || (builder != nil && builderProvider != choice)))
         if builderArch != arch || switchingBuilder || (localBuilder != nil && builderServer?.ready != true) {
             reapBuilder()
         }
@@ -2764,14 +2892,19 @@ final class AgentModel: ObservableObject {
             }
             if let mission = current.mission { self.log("building app mission #\(mission)") }
             else { self.log("build \(current.task): \(current.request)") }
-            if self.useCodexBuilder { self.builder?.say(current.request) }
+            if self.useCloudBuilder { self.builder?.say(current.request, refused: nil) }
             else if current.choice == .local, let local = self.localBuilder, local.ready { local.build(current.request) }
             else { self.buildEnded(false) }
         }
         if choice == .codex {
             guard let login = activeLogin else { return ready("Sign in to ChatGPT to build this app.") }
-            if useCodexBuilder { return ready(nil) }
-            return launchBuilder(login: login, architecture: arch, ready: ready)
+            if useCloudBuilder { return ready(nil) }
+            return launchBuilder(codexLogin: login, architecture: arch, ready: ready)
+        }
+        if choice == .antigravity {
+            guard let login = activeAntigravityLogin else { return ready("Sign in to Google Antigravity to build this app.") }
+            if useCloudBuilder { return ready(nil) }
+            return launchBuilder(antigravityLogin: login, architecture: arch, ready: ready)
         }
         if localBuilder?.ready == true && builderServer?.ready == true { return ready(nil) }
         // Subscribe independently to the shared process so a build never restarts voice.
@@ -2787,14 +2920,14 @@ final class AgentModel: ObservableObject {
 
     private func offerCodex(for buildID: UUID) {
         guard let build = building, build.id == buildID, !build.cancelled,
-              !forceLocalInkling, activeLogin == nil,
+              !forceLocalInkling, activeLogin == nil, activeAntigravityLogin == nil,
               codexSignIn == .required || (!codexInstalled && codexSignIn == .checking),
               codexBuildOffers.recordOffer(at: Date()) else { return }
         if let data = try? JSONEncoder().encode(codexBuildOffers) {
             AgentIsolation.defaults.set(data, forKey: codexBuildOffersKey)
         }
         showingCodexBuildOffer = true
-        let text = "This build is taking a while. Sign in with ChatGPT for faster builds next time."
+        let text = "This build is taking a while. Connect a cloud account in Settings → Models for faster builds next time."
         if online, voiceReady, let voice = agent as? VoiceAgent {
             voice.announceSlowBuild(build.task, text: text)
         } else {
@@ -3349,10 +3482,12 @@ final class AgentModel: ObservableObject {
                : (!inklingAssetsInstalled ? "Set up Inkling in Models on your Mac first." : ""))
         let broReady = BroAgent.hasPairToken()
         let cloudReady = codexInstalled && codexSignIn == .signedIn && activeLogin != nil
+        let antigravityReady = antigravitySignIn == .signedIn && activeAntigravityLogin != nil
         return [
             .init(id: "local", label: "Violet", available: localReady, reason: localReason),
             .init(id: "bro", label: "Bro", available: broReady, reason: broReady ? "" : "Set up Bro on your Mac first."),
-            .init(id: "codex", label: "ChatGPT", available: cloudReady, reason: cloudReady ? "" : "Sign in to ChatGPT on your Mac first.")
+            .init(id: "codex", label: "ChatGPT", available: cloudReady, reason: cloudReady ? "" : "Sign in to ChatGPT on your Mac first."),
+            .init(id: "antigravity", label: "Antigravity", available: antigravityReady, reason: antigravityReady ? "" : "Sign in to Google Antigravity on your Mac first.")
         ]
     }
 
@@ -3483,14 +3618,16 @@ final class AgentModel: ObservableObject {
 
     /// why no message from the phone may go now, until it is put right
     private var handsetRefusal: String? {
-        codexSignIn == .signedIn || backendKind == .bro ? modelDecision.refusal : nil
+        let readyCloud = (backendKind == .codex && codexSignIn == .signedIn)
+            || (backendKind == .antigravity && antigravitySignIn == .signedIn)
+        return readyCloud || backendKind == .bro ? modelDecision.refusal : nil
     }
 
     private static func isMission(_ text: String) -> Bool { AppMission(brief: text) != nil }
 
     private func drainHandsetTexts() {
         guard started, phone != nil, activeHandsetText == nil, handsetTexts.next != nil else { return }
-        let cloudText = backendKind == .codex && usesTypedChat
+        let cloudText = (backendKind == .codex || backendKind == .antigravity) && usesTypedChat
         // the Mac's own message is being answered: the phone's goes after it
         let held = handsetHeld || typedChat.inTurn
         let refusal = handsetRefusal
@@ -3507,9 +3644,12 @@ final class AgentModel: ObservableObject {
         case .unavailable: return failHandsetTexts(phoneVoiceUnavailable ?? "The assistant is unavailable on your Mac.")
         }
         let mission = AppMission(brief: turn.text)
-        if mission == nil, cloudText, codexSignIn != .signedIn {
-            failHandsetTexts("Sign in to ChatGPT on your Mac.")
-            return
+        if mission == nil, cloudText {
+            let signedIn = backendKind == .antigravity ? antigravitySignIn == .signedIn : codexSignIn == .signedIn
+            if !signedIn {
+                failHandsetTexts(backendKind == .antigravity ? "Sign in to Google Antigravity on your Mac." : "Sign in to ChatGPT on your Mac.")
+                return
+            }
         }
         do { try handsetTexts.update(turn.id, state: "working") }
         catch {
@@ -3539,6 +3679,7 @@ final class AgentModel: ObservableObject {
             sendHandsetTranscript(user: false, text: reply, final: true, messageID: turn.id)
             finishHandsetText(turn.id, reply: reply)
         } else if cloudText {
+            typedChat.setCloudProvider(backendKind == .antigravity ? .antigravity : .codex)
             typedChat.setConversationContext(handsetContext)
             bus(["kind": "user_turn", "text": turn.text, "origin": TurnOrigin.phoneText.rawValue])
             typedChat.ask(turn.text) { [weak self] partial, final, failed in
@@ -3563,6 +3704,7 @@ final class AgentModel: ObservableObject {
         guard !voiceReady else { return nil }
         if inklingStartupError != nil { return "Inkling 2 Mini is unavailable. Check Violet on your Mac." }
         if backendKind == .codex && codexSignIn != .signedIn { return "Sign in to ChatGPT on your Mac." }
+        if backendKind == .antigravity && antigravitySignIn != .signedIn { return "Sign in to Google Antigravity on your Mac." }
         if backendKind != .bro && !voiceModelsDownloaded {
             if downloadingVoiceModels { return "Downloading voice models on your Mac…" }
             if modelSetupMessage != nil { return "Model download failed. Check Violet on your Mac." }

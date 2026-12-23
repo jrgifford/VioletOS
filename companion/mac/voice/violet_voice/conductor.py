@@ -121,10 +121,10 @@ class VioletConductor(CodexConductor):
 
     @property
     def model_per_turn(self):
-        return self.assistant == "codex" and not self.local_only
+        return self.assistant in ("codex", "antigravity") and not self.local_only
 
     def _first_model(self, s):
-        if not s.task and (self.local_only or (self.assistant != "codex" and not s.workspace_task)):
+        if not s.task and (self.local_only or (self.assistant not in ("codex", "antigravity") and not s.workspace_task)):
             return LOCAL_MODEL
         return super()._first_model(s)
 
@@ -187,7 +187,7 @@ class VioletConductor(CodexConductor):
             return super()._submit(s, text)
         if s.cancelled.is_set() or self._stopped.is_set():
             return
-        if not self.local_only and (self.assistant == "codex" or s.workspace_task):
+        if not self.local_only and (self.assistant in ("codex", "antigravity") or s.workspace_task):
             if self.local is not None:
                 with self._lock:
                     self._codex_turns[s.rid] = text

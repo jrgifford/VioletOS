@@ -47,10 +47,13 @@ print(ok)' ); \
 	touch $@
 build/sel4/viewer: tools/emulator/viewer.c
 	mkdir -p $(@D)
-	$(CC) $(VIEWER_FLAGS) -std=c11 -O2 -Wall -Wextra $(shell sdl2-config --cflags) $< -o $@ $(shell sdl2-config --libs)
+	$(CC) $(VIEWER_FLAGS) -std=c11 -O2 -Wall -Wextra $(shell sdl2-config --cflags) $< -o $@ $(shell sdl2-config --libs) $(VIEWER_LIBS)
 VIEWER := build/sel4/viewer
 ifeq ($(shell uname -s),Darwin)
 VIEWER_FLAGS := -x objective-c
+# viewer.c sets the Dock icon with AppKit; link it explicitly, since sdl2-config
+# --libs names no frameworks for a shared SDL2 such as Homebrew's.
+VIEWER_LIBS := -framework AppKit -framework Foundation
 VIEWER := build/sel4/VioletOS.app/Contents/MacOS/viewer
 $(VIEWER): build/sel4/viewer tools/emulator/Info.plist tools/emulator/VioletOS.icns
 	mkdir -p $(@D)
@@ -382,3 +385,13 @@ shield-train-tiny:
 TRACES ?= $(wildcard targets/qemu/shield-traces/benign/*.log)
 shield-fp-report:
 	HOST_RUSTC="$(HOST_RUSTC)" targets/qemu/test_shield_host.sh replay $(REPLAY) $(TRACES)
+.PHONY: showphone
+PLATFORM_TOOLS ?= $(HOME)/Library/Android/sdk/platform-tools
+showphone: build/moto-debug
+	@export PATH="$$PATH:$(PLATFORM_TOOLS)"; \
+	fastboot=$$(fastboot devices 2>/dev/null | awk 'NF>=2 {print $$1}'); \
+	android=$$(adb devices 2>/dev/null | awk 'NF==2 {print $$1" ("$$2")"}'); \
+	violet=$$($< 2>/dev/null >/dev/null && echo answering); \
+	echo "Bootloader (fastboot): $${fastboot:-not found}"; \
+	echo "Android (adb):         $${android:-not found}"; \
+	echo "VioletOS (USB):        $${violet:-not found}"

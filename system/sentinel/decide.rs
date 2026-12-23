@@ -173,7 +173,7 @@ pub fn ask(profile: &Profile, grants: &Grants, owner: &str, cap: Cap) -> Decisio
         return Decision::Deny;
     }
     match profile.origin {
-        Origin::Image if cap != Cap::Location => Decision::Allow,
+        Origin::Image if !matches!(cap, Cap::Location | Cap::UsbSerial) => Decision::Allow,
         Origin::Installed if bit & PRIVILEGED != 0 => Decision::Deny,
         Origin::Installed if bit & CONSENT == 0 => Decision::Allow,
         Origin::Image | Origin::Installed => match grants.answer(owner, cap) {
@@ -193,6 +193,7 @@ pub fn device_cap(path: &str) -> Result<Option<Cap>, ()> {
         "screen" | "events" | "sys" | "gpu" => Ok(None),
         "audio" => Ok(Some(Cap::AudioOut)),
         "mic" => Ok(Some(Cap::Mic)),
+        "usb-serial" => Ok(Some(Cap::UsbSerial)),
         "camera" => Ok(Some(Cap::Camera)),
         "hci" => Ok(Some(Cap::Hci)),
         "bluetooth" => Ok(Some(Cap::Bluetooth)),

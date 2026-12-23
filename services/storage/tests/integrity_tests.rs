@@ -474,3 +474,39 @@ fn a_mount_reads_the_inode_table_only_as_far_as_it_was_used() {
     // its inode table blocks, the bitmap and the directories.
     assert!(read < (data_start - state) as u64 / 2, "{read} blocks read, the inode table and bitmap are {}", data_start - state);
 }
+
+#[test]
+fn jumping_the_inode_high_water_mark_includes_skipped_inode_blocks() {
+    let dev = disk(512);
+    drop(Client::open(&dev).unwrap());
+
+    // An earlier build advances S_ICURSOR past block 1 and frees the inodes,
+    // so reanchoring keeps hw at 1.
+    let count = extent(&dev).count;
+    let raw = crate::volume::Part::new(extent(&dev), 8, count - 8);
+    let mut fs = Box::new(Fs::new(Plain(crate::crypt::open(raw, &KEY))));
+    fs.mount().unwrap();
+    for half in [0..32, 32..64] {
+        for k in half {
+            let name = format!("f{k}");
+            fs.create(crate::violetfs::ROOT, name.as_bytes(), 0o100644, 0).unwrap();
+            fs.unlink(crate::violetfs::ROOT, name.as_bytes()).unwrap();
+        }
+        fs.commit().unwrap();
+    }
+    drop(fs);
+
+    let mut c = Client::open(&dev).unwrap();
+    assert_eq!(c.v.fs().seal.event, SealEvent::Reanchored);
+    assert_eq!(c.v.fs().anchor().unwrap().hw, 1);
+
+    c.put("after", b"ok").unwrap();
+    c.commit().unwrap();
+    assert!(c.v.fs().anchor().unwrap().hw >= 3);
+    drop(c);
+
+    let mut c = Client::open(&dev).unwrap();
+    assert_eq!(c.v.fs().seal.event, SealEvent::Checked);
+    assert_eq!(c.read("after"), Ok(b"ok".to_vec()));
+    c.fsck();
+}

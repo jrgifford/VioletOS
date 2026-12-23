@@ -2761,6 +2761,7 @@ fn main() {
                     touch_start=None;
                     agent_focus_lost(&mut a);
                 }
+                Msg::Ui(e) if a.emoji_touch(&e) => { touched = true; touch_start = None; }
                 Msg::Ui(e) if e.kind == violet::device::TOUCH_DOWN => { touched = true; touch_start=Some((e.x,e.y)); a.touch_down(e.x, e.y, e.t_us, &typography); }
                 Msg::Ui(e) if e.kind == violet::device::TOUCH_MOVE => {
                     touched = true;
@@ -2896,6 +2897,7 @@ fn main() {
         a.poll_chat_models(Instant::now());
         a.flush_pending_send();
         a.check_pending_mic_timeout(Instant::now());
+        a.tick_keys(Instant::now());
         a.sync_wakelock();
         a.poll_shield();
         a.poll_overlay_enroll();

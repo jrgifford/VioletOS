@@ -629,6 +629,7 @@ impl Music {
     /// as it went is at rest when it is seen again (not springing up then, nor pressing
     /// itself on a later lift).
     pub fn leave(&mut self) {
+        self.keys.cancel_emoji_touch();
         self.pressed = None;
         self.presses.clear();
     }
@@ -692,6 +693,7 @@ impl Music {
 
     /// A key of the keyboard, the screen's or one that is plugged in.
     fn type_key(&mut self, key: Key) {
+        if self.keys.emoji_search_input(key) { return; }
         if key == Key::Go {
             self.set_typing(false)
         } else {

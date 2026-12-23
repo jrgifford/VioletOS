@@ -755,12 +755,13 @@ impl App {
     /// A key of the keyboard (or a Bluetooth one) while the name is typed.
     fn input(&mut self, key: Key) -> Option<Ask> {
         let Scr::Rename(i) = self.scr() else { return None };
+        if self.keyboard.emoji_search_input(key) { return None; }
         if key == Key::Go {
             return self.act_rename(i, true);
         }
         if self.selected {
             match key {
-                Key::Char(_) | Key::Typed(_) | Key::Space | Key::Back => {
+                Key::Char(_) | Key::Typed(_) | Key::Emoji(_) | Key::Space | Key::Back => {
                     self.typed.clear();
                     self.selected = false;
                     if key == Key::Back {
@@ -1127,6 +1128,7 @@ fn main() {
             next = events.try_recv().ok();
             if e.kind == device::LIFECYCLE && e.value == device::FOCUS_LOST {
                 active = false;
+                app.keyboard.cancel_emoji_touch();
                 app.pressed = None;
                 app.down = None;
                 drag = Drag::default();

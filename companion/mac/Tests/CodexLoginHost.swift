@@ -149,7 +149,10 @@ enum CodexLoginHostTest {
         }
         do {
             let b = Browser()
-            precondition(run(third, b, timeout: 1) == .failed(ChatGPTSignIn.Failure.timedOut))
+            // Long enough for the fake server (a Python program) to start and open the page
+            // while the other tests run beside this one: at 1 s a busy machine timed out
+            // before the browser was opened.
+            precondition(run(third, b, timeout: 5) == .failed(ChatGPTSignIn.Failure.timedOut))
             precondition(b.opened.count == 1)
             precondition(!signedIn(third.home))
         }

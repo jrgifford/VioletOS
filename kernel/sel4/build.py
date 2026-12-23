@@ -154,9 +154,13 @@ def build_target(target,out):
         update(out/"base.dtb",factory_dtb(stock.read_bytes()))
         factory_dts = subprocess.check_output([dtc or "dtc","-q","-I","dtb","-O","dts",out/"base.dtb"])
         controller = b"\n\tinterrupt-controller@0c000000 {"
-        if factory_dts.count(controller) != 1:
-            sys.exit("Expected one Ellis GIC node in the factory device tree.")
-        update(plat/"factory-base.dts", factory_dts.replace(controller, b"\n\tgic: " + controller.lstrip()))
+        labelled = b"\n\tgic: " + controller.lstrip()
+        # dtc 1.8 restores labels from __symbols__ when it decompiles, so the node already carries gic:.
+        if factory_dts.count(labelled) != 1:
+            if factory_dts.count(controller) != 1:
+                sys.exit("Expected one Ellis GIC node in the factory device tree.")
+            factory_dts = factory_dts.replace(controller, labelled)
+        update(plat/"factory-base.dts", factory_dts)
     # Every difference from the pinned upstream source is listed in delta.json
     # (delta.py, README.md); an unlisted one stops the build here.
     sys.path.insert(0,str(Path(__file__).resolve().parent))

@@ -70,8 +70,19 @@ SYSTEM_INCLUDE_PREFIXES = (
 )
 
 
+def _absolute(tool: Path) -> Path:
+    """`tool` as an absolute path, without following links (a rustup proxy is told which tool
+    it is by its name). The Makefile's fallback is a path from the repository's root, and the
+    cargo tests and the tests of this runner start the tools from other folders."""
+    return Path(os.path.abspath(tool))
+
+
 def resolve_rustc(explicit: str | None = None) -> Path:
     """Locate host rustc (matching Makefile HOST_RUSTC fallback order)."""
+    return _absolute(_find_rustc(explicit))
+
+
+def _find_rustc(explicit: str | None = None) -> Path:
     candidates: list[str] = []
     if explicit:
         candidates.append(explicit)
@@ -99,6 +110,10 @@ def resolve_rustc(explicit: str | None = None) -> Path:
 
 def resolve_cargo(rustc_path: Path, explicit: str | None = None) -> Path:
     """Locate host cargo matching rustc."""
+    return _absolute(_find_cargo(rustc_path, explicit))
+
+
+def _find_cargo(rustc_path: Path, explicit: str | None = None) -> Path:
     if explicit and Path(explicit).exists():
         return Path(explicit)
     if os.environ.get("HOST_CARGO") and Path(os.environ["HOST_CARGO"]).exists():
@@ -1762,7 +1777,8 @@ def register_swift_tests(dag: DAGRunner, cas: CompileCAS) -> None:
         ("MacTypedAudioHost", [va / "AgentIsolation.swift", va / "LocalModelsStatus.swift", va / "ModelSelection.swift", va / "VoiceBackend.swift", va / "BroAgent.swift", ts / "MacTypedAudioHost.swift"], REPO / "build/tests/companion-mac-typed-audio/host", 8),
         ("BroGatingHost", [va / "AgentIsolation.swift", va / "LocalModelsStatus.swift", va / "ModelSelection.swift", va / "VoiceBackend.swift", va / "BroAgent.swift", ts / "BroGatingHost.swift"], REPO / "build/tests/companion-bro-gating/host", 8),
         ("BroTaskModelHost", [va / "AgentIsolation.swift", va / "LocalModelsStatus.swift", va / "ModelSelection.swift", va / "VoiceBackend.swift", va / "BroAgent.swift", ts / "BroTaskModelHost.swift"], REPO / "build/tests/companion-bro-gating/task-models", 8),
-        ("VoiceModelContractHost", [va / "AgentIsolation.swift", va / "LocalModelsStatus.swift", va / "ModelSelection.swift", va / "VoiceBackend.swift", va / "BroAgent.swift", va / "VoiceAgent.swift", va / "CodexLogin.swift", ts / "VoiceModelContractHost.swift"], REPO / "build/tests/companion-bro-gating/voice-model-contract", 2),
+        ("VoiceModelContractHost", [va / "AgentIsolation.swift", va / "LocalModelsStatus.swift", va / "ModelSelection.swift", va / "VoiceBackend.swift", va / "BroAgent.swift", va / "VoiceAgent.swift", va / "CodexLogin.swift", va / "AntigravityLogin.swift", ts / "VoiceModelContractHost.swift"], REPO / "build/tests/companion-bro-gating/voice-model-contract", 2),
+        ("AntigravityHost", [va / "AgentIsolation.swift", va / "LocalModelsStatus.swift", va / "ModelSelection.swift", va / "ChatSendRouter.swift", va / "CodexLogin.swift", va / "AntigravityLogin.swift", va / "Antigravity.swift", ts / "AntigravityHost.swift"], REPO / "build/tests/companion-app-model/antigravity", 6),
         ("ModelSelectionHost", [va / "AgentIsolation.swift", va / "ModelSelection.swift", va / "AppModel.swift", va / "AppModelCodex.swift", va / "Codex.swift", va / "CodexLogin.swift", ts / "ModelSelectionHost.swift"], REPO / "build/tests/companion-app-model/model-selection", 8),
         # 9 newly wired pure-Foundation standalone host tests:
         ("BundledEmulatorHost", [va / "AgentIsolation.swift", va / "Secure.swift", va / "Store.swift", va / "PhoneApps.swift", va / "BuyViolet.swift", va / "Direct.swift", va / "Relay.swift", va / "PhoneLink.swift", va / "LocalRelayServer.swift", va / "EmulatorNetRelay.swift", va / "EmulatorCPIO.swift", va / "EmulatorOSStore.swift", va / "EmulatorShmRing.swift", va / "BundledEmulator.swift", va / "EmulatorQMP.swift", va / "EmulatorSnapshot.swift", ts / "BundledEmulatorHost.swift"], REPO / "build/tests/companion-emulator/bundled", 1),
@@ -1783,7 +1799,7 @@ def register_swift_tests(dag: DAGRunner, cas: CompileCAS) -> None:
         ("WhatsNewHost", [va / "WhatsNew.swift", va / "WhatsNewController.swift", ts / "WhatsNewHost.swift"], REPO / "build/tests/companion-store/whats-new", 12),
         ("AppUpdaterHost", [va / "UpdaterPolicy.swift", ts / "AppUpdaterHost.swift"], REPO / "build/tests/companion-store/app-updater", 12),
         ("MacChatHost", [*(va / f"{n}.swift" for n in (
-            "AgentIsolation", "ModelSelection", "AppModel", "AppModelCodex", "Codex", "CodexLogin", "ChatSendRouter", "UnifiedChatStore",
+            "AgentIsolation", "ModelSelection", "AppModel", "AppModelCodex", "Codex", "CodexLogin", "AntigravityLogin", "Antigravity", "ChatSendRouter", "UnifiedChatStore",
             "Secure", "Store", "PhoneApps", "YourAppsCatalog", "BuyViolet", "DeviceCoexistence", "HostJobQueue", "MacChat", "VoiceChat")),
             ts / "MacChatStubs.swift", ts / "MacChatHost.swift"], REPO / "build/tests/companion-app-model/mac-chat", 8),
         ("ChatSendRouterHost", [va / "ChatSendRouter.swift", ts / "ChatSendRouterHost.swift"], REPO / "build/tests/companion-store/chat-send-router", 12),

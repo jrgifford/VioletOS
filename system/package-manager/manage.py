@@ -12,7 +12,7 @@ from contextlib import contextmanager
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "image/packages"))
-from package_format import HANDSET_LIMIT, catalog_limit, floors, inspect, pack, package_arch, unpack, version
+from package_format import FACTORY_LIMIT, catalog_limit, floors, inspect, pack, package_arch, unpack, version
 from sign import load_keys
 
 COMPONENTS = json.loads((ROOT / "image/catalog/components.json").read_text())
@@ -91,8 +91,8 @@ def stage(directory, factory, action, argument):
             installed = (current or factory).read_bytes()
             # Read with the largest window any emulator image has; written
             # within the one its architecture boots (catalog_limit).
-            packages = unpack(installed, HANDSET_LIMIT)
-            shipped = unpack(factory.read_bytes(), HANDSET_LIMIT) if current else dict(packages)
+            packages = unpack(installed, FACTORY_LIMIT)
+            shipped = unpack(factory.read_bytes(), FACTORY_LIMIT) if current else dict(packages)
             # The highest version seen of each component, kept in the catalog
             # itself so that removing a component does not forget it.
             kept = floors(installed)
@@ -148,7 +148,7 @@ def main():
     args = p.parse_args()
     if args.action == "list":
         current, _ = launch_catalogs(args.state_dir)
-        blobs = unpack((current or args.factory).read_bytes(), HANDSET_LIMIT)
+        blobs = unpack((current or args.factory).read_bytes(), FACTORY_LIMIT)
         for component in COMPONENTS:
             if component["id"] in blobs:
                 print(

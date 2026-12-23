@@ -1,7 +1,12 @@
-// Private stdio IPC for violet_voice -> Codex app-server (voice conversation & journal sessions).
+// Private stdio IPC for violet_voice -> Codex app-server or Google Antigravity ACP server.
 import { createInterface } from 'node:readline';
+import { Antigravity } from './antigravity.mjs';
 import { Codex } from './codex.mjs';
 import { lifeResearchPolicy, publicPageReceipt } from './life-research.mjs';
+
+const IS_ANTIGRAVITY = process.env.VIOLET_BRIDGE_PROVIDER === 'antigravity';
+const Provider = IS_ANTIGRAVITY ? Antigravity : Codex;
+const PROVIDER_LABEL = IS_ANTIGRAVITY ? 'Antigravity' : 'Codex';
 
 const sessions = new Map();
 const calls = new Map();
@@ -42,7 +47,7 @@ async function handle(m) {
     const publish = event => {
       if (sessions.get(m.session) === c) send({ session: m.session, threadId: c.thread, ...event });
     };
-    const c = new Codex(m.cwd, {
+    const c = new Provider(m.cwd, {
       publicResearch: research,
       characterLife: character,
       model: m.model,
@@ -98,13 +103,13 @@ async function handle(m) {
     c.on('done', turn =>
       publish({
         event: 'done',
-        turn: { id: turn.id, status: turn.status, error: turn.error ? { message: 'Codex turn failed', code: c.turnFailed(turn.error) } : null },
+        turn: { id: turn.id, status: turn.status, error: turn.error ? { message: `${PROVIDER_LABEL} turn failed`, code: c.turnFailed(turn.error) } : null },
       })
     );
     c.on('failure', () => {
       // a call still running finishes for nobody: as after an interrupt, the chat hears later what it changed
       if (sessions.get(m.session) === c) cancelCalls(m.session);
-      if (c.thread) publish({ event: 'failure', stopped: true, message: 'Codex process stopped' });
+      if (c.thread) publish({ event: 'failure', stopped: true, message: `${PROVIDER_LABEL} process stopped` });
     });
     if (research) {
       c.on('toolEvidence', item => {
@@ -171,6 +176,8 @@ async function handle(m) {
 }
 
 const KNOWN_CODES = [
+  'antigravity_missing',
+  'antigravity_login_required',
   'chatgpt_login_required',
   'account_changed',
   'model_required',
@@ -209,13 +216,19 @@ createInterface({ input: process.stdin }).on('line', line => {
     });
 });
 
-process.stdin.on('end', async () => {
+let shuttingDown = false;
+async function shutdown() {
+  if (shuttingDown) return;
+  shuttingDown = true;
   for (const session of sessions.keys()) cancelCalls(session);
   await new Promise(resolve => setImmediate(resolve));
   const stopped = await Promise.all(
     [...sessions.values()].map(c =>
-      c.runtime.publicResearch || c.runtime.characterLife ? c.closeConfirmed() : (c.close(), true)
+      IS_ANTIGRAVITY || c.runtime.publicResearch || c.runtime.characterLife ? c.closeConfirmed() : (c.close(), true)
     )
   );
   process.exit(stopped.every(Boolean) ? 0 : 1);
-});
+}
+process.stdin.on('end', shutdown);
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);

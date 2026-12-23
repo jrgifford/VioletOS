@@ -315,13 +315,52 @@ struct BroRuntimeSnapshot: Equatable, Sendable {
     var error: String? = nil
 }
 
+/// User-selectable default cloud agent for app builds, Mac chat, and phone app Q&A.
+enum CloudProviderDefault: String, Codable, CaseIterable, Equatable, Sendable {
+    case codex, antigravity
+
+    static let preferenceKey = "models.defaultCloudProvider"
+
+    var displayName: String { self == .antigravity ? "Google Antigravity" : "ChatGPT" }
+
+    static func saved(in defaults: UserDefaults = AgentIsolation.defaults) -> Self? {
+        defaults.string(forKey: preferenceKey).flatMap(Self.init(rawValue:))
+    }
+
+    /// Resolves the active default cloud provider: respects the saved preference when signed in,
+    /// otherwise falls back to whichever cloud account IS signed in (never forcing an unconnected ChatGPT).
+    static func effective(preferred: Self?, codexSignedIn: Bool, antigravitySignedIn: Bool) -> Self {
+        if let preferred {
+            if preferred == .antigravity && antigravitySignedIn { return .antigravity }
+            if preferred == .codex && codexSignedIn { return .codex }
+        }
+        if antigravitySignedIn && !codexSignedIn { return .antigravity }
+        if codexSignedIn && !antigravitySignedIn { return .codex }
+        return preferred ?? .codex
+    }
+}
+
 enum AppBuilderChoice {
-    case local, codex
+    case local, codex, antigravity
 
     static let preferenceKey = "models.useLocalAppBuilder"
 
     static func select(signedIn: Bool, preferLocal: Bool) -> Self {
         signedIn && !preferLocal ? .codex : .local
+    }
+
+    static func select(
+        codexSignedIn: Bool,
+        antigravitySignedIn: Bool,
+        defaultCloud: CloudProviderDefault,
+        preferLocal: Bool
+    ) -> Self {
+        guard !preferLocal, codexSignedIn || antigravitySignedIn else { return .local }
+        return CloudProviderDefault.effective(
+            preferred: defaultCloud,
+            codexSignedIn: codexSignedIn,
+            antigravitySignedIn: antigravitySignedIn
+        ) == .antigravity ? .antigravity : .codex
     }
 }
 
@@ -341,6 +380,7 @@ enum AppModelBackendSnapshot: Equatable, Sendable {
     case none
     case localChat(port: Int)
     case codex
+    case antigravity
 }
 
 struct AppModelRuntimeSnapshot: Equatable, Sendable {
@@ -1113,11 +1153,11 @@ enum LocalModelInventory {
         let activeTask: String?
         let detail: String?
 
-        if b.choice == .codex {
+        if b.choice == .codex || b.choice == .antigravity {
             state = .off
             isLoaded = false
             activeTask = nil
-            detail = "Inactive · builds routed to Codex CLI"
+            detail = b.choice == .antigravity ? "Inactive · builds routed to Google Antigravity" : "Inactive · builds routed to ChatGPT"
         } else if b.building {
             state = .running
             isLoaded = true
@@ -1188,6 +1228,9 @@ enum LocalModelInventory {
         case .codex:
             identifier = m.modelLabel ?? "ChatGPT (Codex)"
             backend = "Codex CLI (cloud)"
+        case .antigravity:
+            identifier = m.modelLabel ?? "Google Antigravity"
+            backend = "Antigravity CLI (cloud)"
         case .none:
             identifier = "Inkling 2 Mini (local)"
             backend = "App LLM service"
@@ -1220,6 +1263,11 @@ enum LocalModelInventory {
                 isLoaded = false
                 activeTask = nil
                 detail = "Routed to ChatGPT (Codex)"
+            case .antigravity:
+                state = .ready
+                isLoaded = false
+                activeTask = nil
+                detail = "Routed to Google Antigravity"
             case .none:
                 state = .unavailable
                 isLoaded = false

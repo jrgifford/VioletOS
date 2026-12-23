@@ -312,7 +312,7 @@ struct ModelMenu: View {
     private static func place(of provider: String) -> String {
         switch provider {
         case "local": return ""
-        case "codex", "chatgpt", "bro": return "cloud"
+        case "codex", "chatgpt", "antigravity", "bro": return "cloud"
         default: return ""
         }
     }

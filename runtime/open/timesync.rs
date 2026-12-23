@@ -31,6 +31,11 @@ fn state() -> &'static mut State {
     state.get_or_insert_with(|| State { client: Client::new(build_epoch()), slot: None })
 }
 
+#[cfg(fogona_board)]
+pub fn synced() -> bool {
+    state().client.wall.synced
+}
+
 /// CLOCK_REALTIME in nanoseconds when the monotonic clock reads `mono_ns`.
 pub fn wall_ns(mono_ns: u64) -> u64 {
     state().client.wall.now_ns(mono_ns)

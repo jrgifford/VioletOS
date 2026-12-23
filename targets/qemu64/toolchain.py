@@ -95,7 +95,11 @@ def main():
         if source and not args.check:
             print(f"copying {source[0]} to {toolchain}")
             toolchain.parent.mkdir(parents=True, exist_ok=True)
-            subprocess.run(["cp", "-Rc", source[0], toolchain], check=True)
+            # macOS's own cp clones (-c); a GNU cp first on PATH does not know the flag.
+            cloned = sys.platform == "darwin" and subprocess.run(["/bin/cp", "-Rc", source[0], toolchain]).returncode == 0
+            if not cloned:
+                shutil.rmtree(toolchain, ignore_errors=True)
+                shutil.copytree(source[0], toolchain, symlinks=True)
             (home / "settings.toml").write_text(f'version = "12"\ndefault_toolchain = "{TOOLCHAIN}"\n')
             need = missing(toolchain, TARGETS)
         where = f"{toolchain}{' (to be copied from ' + str(source[0]) + ')' if source and args.check else ''}"

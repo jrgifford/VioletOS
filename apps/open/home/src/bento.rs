@@ -1934,6 +1934,7 @@ mod tests {
     #[test]
     fn at_the_end_the_last_row_rests_twenty_eight_above_the_edge() {
         let _look = violet::faceplate::look::hold_worn();
+        fp::look::wear(fp::look::Settings::default());
         assert_eq!(Home::foot(), 28.0);
         let mut home = Home::new();
         home.cells = (0..24).map(|i| Cell { column: (i % 2) * 2, row: i / 2, width: 2, height: 1 }).collect();

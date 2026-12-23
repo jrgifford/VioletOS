@@ -62,13 +62,36 @@ final class MacChat: ObservableObject {
     /// the model this chat's Codex is too old for, though the account's list has it
     @Published private(set) var needsNewChatFor: String?
 
+    /// Active cloud provider for this Mac chat (`.codex` for ChatGPT or `.antigravity` for Google Antigravity).
+    @Published private(set) var cloudProvider: ModelProvider = .codex
+    var providerName: String { cloudProvider == .antigravity ? "Google Antigravity" : "ChatGPT" }
+
+    /// Switch between ChatGPT (`.codex`) and Google Antigravity (`.antigravity`), preserving the visible chat.
+    func setCloudProvider(_ next: ModelProvider) {
+        let normalized: ModelProvider = next == .antigravity ? .antigravity : .codex
+        guard normalized != cloudProvider else { return }
+        pause()
+        cloudProvider = normalized
+        account = nil
+        status = .off
+        problem = nil
+        signInPhase = .idle
+        signInProblem = nil
+        if self === Self.shared {
+            AgentIsolation.defaults.set(normalized.rawValue, forKey: Self.providerPreferenceKey)
+        }
+        start()
+    }
+
+    private static let providerPreferenceKey = "violet.macChat.cloudProvider"
+
     private var choices: ModelChoices { AppDelegate.shared.modelChoices }
     /// the model and thinking of the next message, read when it goes
-    private var route: ModelRoute { choices.route(.typedChat) }
+    private var route: ModelRoute { choices.route(.typedChat, provider: cloudProvider) }
 
-    /// What the menu shows for ChatGPT here, and whether a message may go.
+    /// What the menu shows for the active cloud provider here, and whether a message may go.
     var decision: ModelDecision {
-        choices.decision(.codex) {
+        choices.decision(cloudProvider) {
             $0.path = .typedChat
             $0.signedIn = status == .signIn ? false : (status == .ready ? true : nil)
             $0.needsNewChatFor = needsNewChatFor
@@ -86,10 +109,10 @@ final class MacChat: ObservableObject {
 
     private let codexHome: URL
     private let workspace: URL
-    private var codex: Codex?
-    /// said before ChatGPT was ready
+    private var session: (any CloudAgentSession)?
+    /// said before the cloud provider was ready
     private var waiting: [String] = []
-    /// Codex ended by itself after it had answered here: the next message starts it again
+    /// Provider ended by itself after it had answered here: the next message starts it again
     private(set) var stopped = false
     /// the last whole message of a reply someone else shows
     private var asked: String?
@@ -97,6 +120,7 @@ final class MacChat: ObservableObject {
     private var turnTools: Set<String> = []
     private var turnLineIDs: [String] = []
     private var signingIn: ChatGPTSignIn?
+    private var antigravitySigningIn: AntigravitySignIn?
     /// someone else shows the answer (the preview): the words so far, then the whole answer
     private var listener: Listener?
     typealias Listener = (_ partial: String?, _ final: String?, _ failed: Bool) -> Void
@@ -167,10 +191,17 @@ final class MacChat: ObservableObject {
         return steps.isEmpty ? nil : steps
     }
 
-    init(codexHome: URL, workspace: URL) {
+    init(codexHome: URL, workspace: URL, cloudProvider: ModelProvider? = nil) {
         self.codexHome = codexHome
         self.workspace = workspace
-        // the chat that was open when the app last quit: its words again, and ChatGPT hears them with the next message
+        if let cloudProvider {
+            self.cloudProvider = cloudProvider == .antigravity ? .antigravity : .codex
+        } else if let saved = AgentIsolation.defaults.string(forKey: "models.defaultCloudProvider")
+                    ?? AgentIsolation.defaults.string(forKey: Self.providerPreferenceKey),
+                  saved == ModelProvider.antigravity.rawValue {
+            self.cloudProvider = .antigravity
+        }
+        // the chat that was open when the app last quit: its words again, and the cloud provider hears them with the next message
         if let data = try? Data(contentsOf: linesFile), let saved = try? JSONDecoder().decode([Line].self, from: data), !saved.isEmpty {
             lines = saved
             transcript = saved.map(\.saved)
@@ -184,13 +215,14 @@ final class MacChat: ObservableObject {
         try? JSONEncoder().encode(lines).write(to: linesFile, options: .atomic)
     }
 
-    /// Starts the ChatGPT thread (once); what was said meanwhile goes when it is ready.
+    /// Starts the active cloud provider thread (once); what was said meanwhile goes when it is ready.
     func start() {
         switch status {
         case .starting, .ready: return
         default: break
         }
-        if let fixture {
+        let isAntigravity = cloudProvider == .antigravity
+        if !isAntigravity, let fixture {
             switch fixture {
             case .signedIn: account = "you@example.com"; status = .ready
             case .missing: status = .failed("Codex isn’t on this Mac, so ChatGPT can’t answer here.")
@@ -198,26 +230,49 @@ final class MacChat: ObservableObject {
             }
             return
         }
-        guard let binary = Codex.cloudBinary() else {
-            let why = "Codex isn’t on this Mac, so ChatGPT can’t answer here."
+        let binary = isAntigravity ? Antigravity.cloudBinary() : Codex.cloudBinary()
+        guard let binary else {
+            let why = isAntigravity
+                ? "Google Antigravity CLI (`agy`) isn’t installed on this Mac."
+                : "Codex isn’t on this Mac, so ChatGPT can’t answer here."
             stopped = false
             status = .failed(why)
             giveBackWaiting()
             endTurn(.startFailed, saying: why, failed: true)
             return
         }
-        let login = CodexLogin(home: codexHome, binary: binary)
-        try? login.prepare()
         try? FileManager.default.createDirectory(at: workspace, withIntermediateDirectories: true)
         let localRepo: URL? = AppDelegate.shared.effectiveLocalRepo ?? Emulator.shared.osWorkspaceURL
         let chatWorkspace = localRepo ?? workspace
         let chatSandbox = localRepo != nil ? "workspace-write" : "read-only"
-        // the model and thinking level of the picker go with every turn (`say`), on the standard tier: a real answer,
-        // not an instant one
         let first = route
-        let c = Codex("chat", workspace: chatWorkspace, instructions: Self.instructions, tools: CapabilityCatalog.codexTools(for: .macChat), sandbox: chatSandbox, effort: first.effort, fast: false)
-        c.onLog = { AppDelegate.shared.log($0) }
-        c.onTool = { [weak self] name, args, done in
+        let tools = CapabilityCatalog.codexTools(for: .macChat)
+        let providerLabel = providerName
+
+        let s: any CloudAgentSession
+        let startSession: (@escaping (Bool) -> Void, @escaping (String?) -> Void) -> Void
+        let onConnected: () -> Void
+        if isAntigravity {
+            let login = AntigravityLogin(binary: binary)
+            let a = Antigravity("chat", workspace: chatWorkspace, instructions: Self.instructions, tools: tools, sandbox: chatSandbox, effort: first.effort)
+            s = a
+            startSession = { acct, ready in a.start(login: login, account: acct, ready: ready) }
+            onConnected = { AppDelegate.shared.antigravityConnected(ChatGPTAccount(email: a.accountEmail, workspace: nil), client: a.clientVersion) }
+        } else {
+            let login = CodexLogin(home: codexHome, binary: binary)
+            try? login.prepare()
+            let c = Codex("chat", workspace: chatWorkspace, instructions: Self.instructions, tools: tools, sandbox: chatSandbox, effort: first.effort, fast: false)
+            c.onReroute = { [weak self, weak c] from, to in
+                guard let self, let c, self.session === c else { return }
+                self.problem = ModelFailure.rerouteSentence(from: from, to: to)
+            }
+            s = c
+            startSession = { acct, ready in c.start(login: login, account: acct, ready: ready) }
+            onConnected = { AppDelegate.shared.chatGPTConnected(ChatGPTAccount(email: c.accountEmail, workspace: c.accountWorkspace), client: c.clientVersion) }
+        }
+
+        s.onLog = { AppDelegate.shared.log($0) }
+        s.onTool = { [weak self] name, args, done in
             self?.recordTurnTool(name)
             Task {
                 let context = await MainActor.run { () -> CapabilityExecutionContext in
@@ -231,24 +286,14 @@ final class MacChat: ObservableObject {
                         isEmulatorTarget: true
                     )
                 }
-                let result = await Emulator.shared.coordinator.executeCodexTool(
-                    name: name,
-                    arguments: args,
-                    context: context
-                )
-                await MainActor.run {
-                    done(result)
-                }
+                let result = await Emulator.shared.coordinator.executeCodexTool(name: name, arguments: args, context: context)
+                await MainActor.run { done(result) }
             }
         }
-        c.modelPerTurn = true
-        c.use(model: first.model)
-        c.onReroute = { [weak self] from, to in
-            guard let self, self.codex === c else { return }
-            self.problem = ModelFailure.rerouteSentence(from: from, to: to)
-        }
-        c.onDelta = { [weak self] item, delta in
-            guard let self, self.codex === c else { return }
+        s.modelPerTurn = true
+        s.use(model: first.model)
+        s.onDelta = { [weak self, weak s] item, delta in
+            guard let self, let s, self.session === s else { return }
             self.partial[item, default: ""] += delta
             // the build line is for the app, not for reading: it never shows while the answer streams
             let shown = Self.split(self.partial[item] ?? "").text
@@ -256,8 +301,8 @@ final class MacChat: ObservableObject {
             self.thinking = nil
             self.streaming = shown
         }
-        c.onMessage = { [weak self] item, text in
-            guard let self, self.codex === c else { return }
+        s.onMessage = { [weak self, weak s] item, text in
+            guard let self, let s, self.session === s else { return }
             self.partial.removeValue(forKey: item)
             let suppressProposal = Self.shouldSuppressProposal(forInvokedTools: self.turnTools)
             if self.listener != nil {
@@ -274,63 +319,63 @@ final class MacChat: ObservableObject {
             self.lines.append(Line(id: item, user: false, text: said, at: Date(), proposal: proposal?.title, brief: proposal?.brief,
                                    plan: proposal == nil ? Self.plan(text) : nil))
         }
-        c.onTurnEnd = { [weak self] ok in
-            guard let self, self.codex === c else { return }
-            if !ok, let failure = c.turnFailure { self.turnFailed(ModelFailure(codexErrorInfo: failure.info), client: c.clientVersion) }
-            else { self.endTurn(.finished, saying: ok ? "" : "ChatGPT didn’t finish that answer.") }
+        s.onTurnEnd = { [weak self, weak s] ok in
+            guard let self, let s, self.session === s else { return }
+            if !ok, let failure = s.turnFailure { self.turnFailed(ModelFailure(codexErrorInfo: failure.info), client: s.clientVersion) }
+            else { self.endTurn(.finished, saying: ok ? "" : "\(providerLabel) didn’t finish that answer.") }
         }
-        c.onStop = { [weak self] in
-            guard let self, self.codex === c else { return }
-            self.codex = nil
+        s.onStop = { [weak self, weak s] in
+            guard let self, let s, self.session === s else { return }
+            self.session = nil
             // it stays true through a restart that fails: the next message tries once more
             if self.status == .ready { self.stopped = true }
-            let why = self.stopped ? "ChatGPT stopped on this Mac. Send again to restart it." : "ChatGPT couldn’t start on this Mac."
+            let why = self.stopped ? "\(providerLabel) stopped on this Mac. Send again to restart it." : "\(providerLabel) couldn’t start on this Mac."
             if self.status == .ready || self.status == .starting {
                 self.status = .failed(why)
                 self.giveBackWaiting()
             }
             self.endTurn(.stopped, saying: why, failed: true)
         }
-        codex = c
+        session = s
         told = false
         status = .starting
-        let launchCodex = {
-            c.start(login: login, account: { [weak self, weak c] signedIn in
-                guard let self, let c, self.codex === c else { return }
-                if !signedIn { self.status = .signIn; self.account = nil } else { self.account = c.accountEmail }
-            }, ready: { [weak self] error in
-                guard let self, self.codex === c else { return }
+        let launch = {
+            startSession({ [weak self, weak s] signedIn in
+                guard let self, let s, self.session === s else { return }
+                if !signedIn { self.status = .signIn; self.account = nil } else { self.account = s.accountEmail }
+            }, { [weak self, weak s] error in
+                guard let self, let s, self.session === s else { return }
                 if let error {
                     if self.status != .signIn {
                         self.status = .failed(error)
                         self.giveBackWaiting()
                     }
-                    self.codex = nil
-                    c.stop()
-                    self.endTurn(.startFailed, saying: self.status == .signIn ? "Sign in to ChatGPT first: the model menu has Sign in."
-                                 : "ChatGPT couldn’t start here: \(error)", failed: true)
+                    self.session = nil
+                    s.stop()
+                    let signInHint = isAntigravity ? "Sign in to Google Antigravity first." : "Sign in to ChatGPT first: the model menu has Sign in."
+                    self.endTurn(.startFailed, saying: self.status == .signIn ? signInHint : "\(providerLabel) couldn’t start here: \(error)", failed: true)
                     return
                 }
                 self.status = .ready
-                AppDelegate.shared.chatGPTConnected(ChatGPTAccount(email: c.accountEmail, workspace: c.accountWorkspace), client: c.clientVersion)
+                onConnected()
                 self.sayWaiting()
                 self.sendNext()
             })
         }
-        if let localRepo,
+        if !isAntigravity, let localRepo,
            localRepo.standardizedFileURL == Emulator.shared.osWorkspaceURL?.standardizedFileURL {
-            DispatchQueue.global(qos: .userInitiated).async { [weak self, weak c] in
+            DispatchQueue.global(qos: .userInitiated).async { [weak self, weak s] in
                 _ = try? HermeticToolchain.shared.osWorkspace.ensureSeeded()
                 if !FileManager.default.fileExists(atPath: localRepo.path) {
                     try? FileManager.default.createDirectory(at: localRepo, withIntermediateDirectories: true)
                 }
                 DispatchQueue.main.async {
-                    guard let self, let c, self.codex === c else { return }
-                    launchCodex()
+                    guard let self, let s, self.session === s else { return }
+                    launch()
                 }
             }
         } else {
-            launchCodex()
+            launch()
         }
     }
 
@@ -362,22 +407,21 @@ final class MacChat: ObservableObject {
     private func deliver(_ text: String) {
         lastFailure = nil
         turn.begin(route)
-        if status == .ready, codex != nil { say(text) } else { waiting.append(text); start() }
+        if status == .ready, session != nil { say(text) } else { waiting.append(text); start() }
     }
 
     private func say(_ text: String) {
-        guard let codex, let route = turn.route else { return }
-        codex.use(model: route.model)
-        codex.effort = route.effort
-        // ChatGPT gets what was said before with the first message a Codex takes, but never what was said under
-        // another account
-        let before = told ? "" : transcript.filter { choices.mayShare($0.said) }
+        guard let session, let route = turn.route else { return }
+        session.use(model: route.model)
+        session.effort = route.effort
+        // The cloud provider gets what was said before with the first message it takes, never what was said under another account
+        let before = told ? "" : transcript.filter { choices.mayShare($0.said, provider: cloudProvider) }
             .map { ($0.user ? "Me: " : "You: ") + $0.text }.joined(separator: "\n")
         told = true
         transcript.append(SavedLine(user: true, text: text, at: Date()))
-        codex.say(before.isEmpty ? text : "Earlier in this chat:\n\(before)\n\nNow: \(text)") { [weak self, weak codex] in
+        session.say(before.isEmpty ? text : "Earlier in this chat:\n\(before)\n\nNow: \(text)") { [weak self, weak session] in
             // the reply it was added to had just ended: it is asked again as a turn of its own, on the choice in force
-            guard let self, let codex, self.codex === codex else { return }
+            guard let self, let session, self.session === session else { return }
             self.transcript.removeLast { $0.user && $0.text == text }
             self.takeBack([text])
             self.sendNext()
@@ -425,14 +469,16 @@ final class MacChat: ObservableObject {
     private func turnFailed(_ why: ModelFailure, client: String?) {
         lastFailure = why
         let asked = turn.route ?? route
-        var said = why.sentence(model: asked.model, effort: asked.effort)
-        if choices.refused(why, route: asked, client: client) {
+        var said = why.sentence(model: asked.model, effort: asked.effort, provider: cloudProvider)
+        if cloudProvider == .antigravity {
+            choices.antigravityRefused(why, route: asked)
+        } else if choices.refused(why, route: asked, client: client) {
             needsNewChatFor = asked.model
             said = ModelFailure.newChatSentence(asked.model)
         }
-        if why == .loginRequired {
-            let old = codex
-            codex = nil
+        if why == .loginRequired || (cloudProvider == .antigravity && why == .antigravityLoginRequired) {
+            let old = session
+            session = nil
             old?.stop()
             account = nil
             status = .signIn
@@ -454,6 +500,12 @@ final class MacChat: ObservableObject {
     static var available: Bool {
         if let fixture = ChatGPTFixture.from(ProcessInfo.processInfo.environment) { return fixture != .missing }
         return Codex.cloudBinary() != nil
+    }
+
+    static var antigravityAvailable: Bool { Antigravity.cloudBinary() != nil }
+
+    var providerAvailable: Bool {
+        cloudProvider == .antigravity ? Self.antigravityAvailable : Self.available
     }
 
     /// False when it may not go now: why stands under the composer, and the caller keeps the words.
@@ -482,13 +534,13 @@ final class MacChat: ObservableObject {
     var composer: (canCompose: Bool, hint: String) {
         let now: ChatSendRouter.MacProviderStatus
         switch status {
-        case .off: now = Self.available ? .off : .unavailable
+        case .off: now = providerAvailable ? .off : .unavailable
         case .starting: now = .starting
         case .signIn: now = .signIn
         case .ready: now = .ready
         case .failed(let why): now = stopped ? .stopped : .failed(why)
         }
-        let ready = ChatSendRouter.macReadiness(for: now)
+        let ready = ChatSendRouter.macReadiness(for: now, providerName: providerName)
         if ready.canCompose, let why = decision.refusal { return (false, why) }
         return ready
     }
@@ -530,9 +582,9 @@ final class MacChat: ObservableObject {
     }
 
     func newChat() {
-        let shouldRestart = codex != nil || status == .ready || status == .starting
-        let previous = codex
-        codex = nil
+        let shouldRestart = session != nil || status == .ready || status == .starting
+        let previous = session
+        session = nil
         previous?.interrupt()
         previous?.stop()
         // a new chat does not sign anyone in: signed out stays signed out, with its Sign in button
@@ -553,8 +605,8 @@ final class MacChat: ObservableObject {
 
     /// End this provider session without discarding the visible current chat or what waits in line.
     func pause(_ why: ChatTurn.End = .paused) {
-        let previous = codex
-        codex = nil
+        let previous = session
+        session = nil
         previous?.interrupt()
         previous?.stop()
         if status != .signIn { status = .off }
@@ -604,9 +656,16 @@ final class MacChat: ObservableObject {
         let briefSkill: String
     }
 
-    /// Signs this Mac out of ChatGPT (`codex logout` with the app's Codex home).
+    /// Signs this Mac out of the active cloud provider (`codex logout` or `agy logout`).
     func signOut() {
+        let activeProvider = cloudProvider
         signedOut()
+        if activeProvider == .antigravity {
+            if let binary = Antigravity.cloudBinary() {
+                AntigravityLogin(binary: binary).logout { AppDelegate.shared.antigravityDidSignOut() }
+            }
+            return
+        }
         if fixture != nil { return }
         guard let binary = Codex.cloudBinary() else { return }
         let p = Process()
@@ -622,13 +681,14 @@ final class MacChat: ObservableObject {
 
     /// This Mac is signed out, here or from another phone's chat: the reply ends, the words and the queue stay.
     func signedOut() {
-        let previous = codex
-        codex = nil
+        let previous = session
+        session = nil
         previous?.stop()
         account = nil
         status = .signIn
         giveBackWaiting()
-        endTurn(.signedOut, saying: ModelFailure.loginRequired.sentence(model: nil), failed: true)
+        let why: ModelFailure = cloudProvider == .antigravity ? .antigravityLoginRequired : .loginRequired
+        endTurn(.signedOut, saying: why.sentence(model: nil, provider: cloudProvider), failed: true)
     }
 
     /// Signed in from another chat of this Mac: this one can start again, and what waited for that goes.
@@ -638,12 +698,43 @@ final class MacChat: ObservableObject {
         turn.release()
     }
 
-    /// ChatGPT sign-in in the browser (the Codex app server's own login, with the app's Codex home; no Terminal);
-    /// when it ends well, ChatGPT starts. A Mac already signed in starts at once and no browser opens.
+    /// Cloud provider sign-in in the browser (Codex app server or `agy login`);
+    /// when it ends well, the provider starts. A Mac already signed in starts at once and no browser opens.
     func signIn() {
         // asked again while one is open (its browser tab was lost): that one ends and a new one starts
         if signInPhase == .waiting { cancelSignIn() }
         signInProblem = nil
+        let finishSignIn: (Bool, String?, @escaping () -> Void) -> Void = { [weak self] already, failed, notify in
+            guard let self else { return }
+            if let failed { self.signInProblem = failed; self.signInPhase = .failed; return }
+            self.signInPhase = .idle
+            notify()
+            if !already { ChatGPTBrowser.comeBack() }
+            if self.status != .ready && self.status != .starting {
+                let previous = self.session; self.session = nil; previous?.stop()
+                self.status = .off; self.turn.release(); self.start()
+            }
+        }
+        if cloudProvider == .antigravity {
+            guard let binary = Antigravity.cloudBinary() else {
+                signInProblem = "Google Antigravity CLI (`agy`) isn’t installed on this Mac."
+                signInPhase = .failed
+                return
+            }
+            let attempt = AntigravitySignIn(login: AntigravityLogin(binary: binary), openBrowser: ChatGPTBrowser.open)
+            antigravitySigningIn = attempt
+            signInPhase = .waiting
+            attempt.start { [weak self, weak attempt] outcome in
+                guard let self, let attempt, self.antigravitySigningIn === attempt else { return }
+                self.antigravitySigningIn = nil
+                switch outcome {
+                case .signedIn(let already, _): finishSignIn(already, nil) { AppDelegate.shared.antigravityDidSignIn() }
+                case .canceled: self.signInPhase = .idle
+                case .failed(let why): finishSignIn(false, why) {}
+                }
+            }
+            return
+        }
         if let fixture {
             signInPhase = .waiting
             guard [.succeeds, .cancels, .fails].contains(fixture) else { return }
@@ -673,25 +764,9 @@ final class MacChat: ObservableObject {
             guard let self, let attempt, self.signingIn === attempt else { return }
             self.signingIn = nil
             switch outcome {
-            case .signedIn(let already):
-                self.signInPhase = .idle
-                AppDelegate.shared.chatGPTDidSignIn(home: self.codexHome)
-                // the browser kept the focus: Violet comes forward with ChatGPT connected
-                if !already { ChatGPTBrowser.comeBack() }
-                if self.status != .ready && self.status != .starting {
-                    let previous = self.codex
-                    self.codex = nil
-                    previous?.stop()
-                    self.status = .off
-                    // signing in again is what the line waited for
-                    self.turn.release()
-                    self.start()
-                }
-            case .canceled:
-                self.signInPhase = .idle
-            case .failed(let why):
-                self.signInProblem = why
-                self.signInPhase = .failed
+            case .signedIn(let already): finishSignIn(already, nil) { AppDelegate.shared.chatGPTDidSignIn(home: self.codexHome) }
+            case .canceled: self.signInPhase = .idle
+            case .failed(let why): finishSignIn(false, why) {}
             }
         }
     }
@@ -701,6 +776,9 @@ final class MacChat: ObservableObject {
         let attempt = signingIn
         signingIn = nil
         attempt?.cancel()
+        let agyAttempt = antigravitySigningIn
+        antigravitySigningIn = nil
+        agyAttempt?.cancel()
         signInPhase = .idle
     }
 
@@ -735,7 +813,7 @@ final class MacChat: ObservableObject {
     }
 
     @Published private(set) var builds: [MacBuild] = []
-    private var writers: [String: Codex] = [:]
+    private var writers: [String: any CloudAgentSession] = [:]
 
     /// installs a checked app on a paired phone: name, title, the folder it was written in, optional pre-built binary, and callback
     typealias Installer = (_ name: String, _ title: String, _ folder: URL, _ builtBinary: URL?, _ done: @escaping (Bool, String) -> Void) -> Void
@@ -758,8 +836,12 @@ final class MacChat: ObservableObject {
         guard !builds.contains(where: {
             $0.name == name && $0.phoneKey == phoneKey && ($0.status == .running || $0.status == .queued)
         }) else { return }
-        guard let binary = Codex.cloudBinary() else {
-            status = .failed("Codex isn’t on this Mac, so nothing can be written here.")
+        let useAntigravity = cloudProvider == .antigravity
+        let binary: String? = useAntigravity ? Antigravity.cloudBinary() : Codex.cloudBinary()
+        guard let binary else {
+            status = .failed(useAntigravity
+                ? "Google Antigravity CLI (`agy`) isn’t installed on this Mac, so nothing can be written here."
+                : "Codex isn’t on this Mac, so nothing can be written here.")
             return
         }
         let id = UUID().uuidString
@@ -862,16 +944,7 @@ final class MacChat: ObservableObject {
                     return
                 }
 
-                let login = CodexLogin(home: codexHome, binary: binary)
-                do {
-                    try login.prepare()
-                } catch {
-                    self.finishBuildQueueSlot(id)
-                    self.updateBuild(id) { $0.status = .failed; $0.detail = error.localizedDescription }
-                    return
-                }
-
-                let c = Codex("writer", workspace: folder, instructions: """
+                let writerInstructions = """
                 You write one small app for VioletOS, an open phone system, as one Python file (main.py) for its phone. \
                 Answer with the complete contents of main.py and nothing else: no prose, no markdown fences, no tools. \
                 One screen, readable, with short comments. Use only what the guide and the working example below use. \
@@ -895,26 +968,47 @@ final class MacChat: ObservableObject {
 
                 The working example, python/tally/main.py:
                 \(ctx.example)
-                """, tools: [], sandbox: "read-only", effort: "high", fast: false)
-                c.onActivity = { [weak self] a in
+                """
+
+                let writer: any CloudAgentSession
+                let startWriter: (@escaping (String?) -> Void) -> Void
+                if useAntigravity {
+                    let login = AntigravityLogin(binary: binary)
+                    let a = Antigravity("writer", workspace: folder, instructions: writerInstructions, tools: [], sandbox: "read-only", effort: "high")
+                    writer = a
+                    startWriter = { a.start(login: login, account: { _ in }, ready: $0) }
+                } else {
+                    let login = CodexLogin(home: codexHome, binary: binary)
+                    do {
+                        try login.prepare()
+                    } catch {
+                        self.finishBuildQueueSlot(id)
+                        self.updateBuild(id) { $0.status = .failed; $0.detail = error.localizedDescription }
+                        return
+                    }
+                    let c = Codex("writer", workspace: folder, instructions: writerInstructions, tools: [], sandbox: "read-only", effort: "high", fast: false)
+                    writer = c
+                    startWriter = { c.start(login: login, account: { _ in }, ready: $0) }
+                }
+                writer.onActivity = { [weak self] a in
                     if a == "thinking" { self?.updateBuild(id) { if $0.code.isEmpty { $0.detail = "Thinking it through" } } }
                 }
-                c.onDelta = { [weak self] _, delta in
+                writer.onDelta = { [weak self] _, delta in
                     guard let self else { return }
                     self.pendingCode[id, default: ""] += delta
                     guard self.flushing.insert(id).inserted else { return }
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in self?.flushCode(id) }
                 }
-                c.onMessage = { [weak self] _, text in
+                writer.onMessage = { [weak self] _, text in
                     self?.pendingCode[id] = nil
                     self?.updateBuild(id) { $0.code = text }
                 }
-                c.onTurnEnd = { [weak self] ok in
+                writer.onTurnEnd = { [weak self] ok in
                     guard let self else { return }
                     Task { @MainActor in await self.check(id, ok: ok) }
                 }
-                c.onStop = { [weak self, weak c] in
-                    guard let self, let c, self.writers[id] === c else { return }
+                writer.onStop = { [weak self, weak writer] in
+                    guard let self, let writer, self.writers[id] === writer else { return }
                     self.writers[id] = nil
                     self.finishBuildQueueSlot(id)
                     if let current = self.builds.first(where: { $0.id == id }),
@@ -925,9 +1019,9 @@ final class MacChat: ObservableObject {
                         }
                     }
                 }
-                self.writers[id] = c
+                self.writers[id] = writer
                 self.updateBuild(id) { $0.detail = "Starting the writer" }
-                c.start(login: login, account: { _ in }, ready: { [weak self, weak c] error in
+                startWriter { [weak self, weak writer] error in
                     guard let self else { return }
                     if let error {
                         self.finishWriter(id)
@@ -941,8 +1035,8 @@ final class MacChat: ObservableObject {
                         return
                     }
                     self.updateBuild(id) { $0.detail = "Thinking it through" }
-                    c?.say("Write this app: \(title). \(brief)")
-                })
+                    writer?.say("Write this app: \(title). \(brief)", refused: nil)
+                }
             }
         }
     }
@@ -982,7 +1076,7 @@ final class MacChat: ObservableObject {
         guard ok, source.contains("violet") else {
             finishWriter(id)
             finishBuildQueueSlot(id)
-            return updateBuild(id) { $0.status = .failed; $0.detail = ok ? "The answer wasn’t a whole app. Try again." : "ChatGPT didn’t finish writing it. Try again." }
+            return updateBuild(id) { $0.status = .failed; $0.detail = ok ? "The answer wasn’t a whole app. Try again." : "\(self.providerName) didn’t finish writing it. Try again." }
         }
         let lines = source.split(separator: "\n", omittingEmptySubsequences: false).count
         let app = b.folder.appendingPathComponent("python/\(b.name)")
@@ -1009,9 +1103,8 @@ final class MacChat: ObservableObject {
         }
         guard built.ok, let builtPath = built.path else {
             if b.fixes < 2, let writer = writers[id] {
-                // the error goes back to the writer once or twice: it answers with the whole file again
                 updateBuild(id) { b in b.fixes += 1; b.code = ""; b.steps.append("Fixing what the check found"); b.detail = "Fixing it" }
-                writer.say("The build failed with this. Answer with the corrected main.py only.\n\n\(built.error)")
+                writer.say("The build failed with this. Answer with the corrected main.py only.\n\n\(built.error)", refused: nil)
                 return
             }
             finishWriter(id)
@@ -1149,11 +1242,13 @@ final class MacChat: ObservableObject {
 
     /// what to say under the composer, if anything
     var notice: String? {
-        if signInPhase == .waiting { return ChatGPTSignIn.handoff }
-        if signInPhase == .failed, status != .ready { return signInProblem ?? ChatGPTSignIn.Failure.didNotFinish }
+        let handoff = cloudProvider == .antigravity ? AntigravitySignIn.handoff : ChatGPTSignIn.handoff
+        let didNotFinish = cloudProvider == .antigravity ? AntigravitySignIn.Failure.didNotFinish : ChatGPTSignIn.Failure.didNotFinish
+        if signInPhase == .waiting { return handoff }
+        if signInPhase == .failed, status != .ready { return signInProblem ?? didNotFinish }
         if let problem, status != .signIn { return problem }
         switch status {
-        case .signIn: return "Sign in to ChatGPT to talk to Violet on this Mac."
+        case .signIn: return "Sign in to \(providerName) to talk to Violet on this Mac."
         case .failed(let why): return why
         default: return nil
         }
@@ -1251,7 +1346,7 @@ enum ChatGPTBrowser {
         switch chat.signInPhase {
         case .waiting: return ("Cancel sign-in", { chat.cancelSignIn() })
         case .failed: return ("Try again", { chat.signIn() })
-        case .idle: return ("Sign in to ChatGPT", { chat.signIn() })
+        case .idle: return ("Sign in to \(chat.providerName)", { chat.signIn() })
         }
     }
 }

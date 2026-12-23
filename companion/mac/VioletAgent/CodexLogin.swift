@@ -1,5 +1,33 @@
 import Foundation
 
+/// Common runtime interface shared by cloud agent sessions (`Codex` and `Antigravity`).
+protocol CloudAgentSession: AnyObject {
+    var onDelta: (String, String) -> Void { get set }
+    var onMessage: (String, String) -> Void { get set }
+    var onActivity: (String) -> Void { get set }
+    var onTool: (String, [String: Any], @escaping ([String: Any]) -> Void) -> Void { get set }
+    var onLog: (String) -> Void { get set }
+    var onProgress: (String) -> Void { get set }
+    var onTurnEnd: (Bool) -> Void { get set }
+    var onStop: () -> Void { get set }
+    var thread: String? { get }
+    var activeTurn: String? { get }
+    var turnFailure: (info: Any?, message: String)? { get }
+    var model: String { get }
+    var effort: String? { get set }
+    var modelPerTurn: Bool { get set }
+    var accountEmail: String? { get }
+    var clientVersion: String? { get }
+    var architecture: String? { get set }
+    var deniedDirectories: [URL] { get set }
+    var additionalWriteRoots: [URL] { get set }
+    func use(model id: String)
+    func say(_ text: String, refused: (() -> Void)?)
+    func ask(_ input: [[String: Any]], schema: [String: Any]?, done: @escaping (String?, String?) -> Void) -> () -> Void
+    func interrupt()
+    func stop()
+}
+
 /// The companion uses one Codex login across phone profiles. The voice server supplies its own
 /// permission profile, which can conflict with the user's regular Codex settings.
 struct CodexLogin {

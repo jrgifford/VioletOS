@@ -1824,6 +1824,7 @@ fn every_question_is_a_sentence_as_the_design_asks_it() {
     use trusted::*;
     for (cap, words) in [
         (CAP_LOCATION, "use where you are"),
+        (CAP_USB_SERIAL, "read and write the serial port"),
         (CAP_NET, "use the internet"),
         (CAP_MIC, "use the microphone"),
         (CAP_CAMERA, "use the camera"),
@@ -1841,6 +1842,14 @@ fn every_question_is_a_sentence_as_the_design_asks_it() {
             assert!(w.as_bytes()[0].is_ascii_lowercase(), "{w}: it follows \"Allow Compass to\"");
         }
     }
+}
+
+#[test]
+fn credential_migration_words_fit_the_classic_prompt() {
+    let words = trusted::cap_words(trusted::CAP_CREDENTIAL_MIGRATION).unwrap();
+    assert_eq!(words, "keep protected data when updated");
+    // Classic prompt uses 6-pixel advance at scale 3, with a 628-pixel panel.
+    assert!(words.len() * 6 * 3 <= 628);
 }
 
 /// (9 Dec) In Studio a pairing prompt is the Allow card (Faceplate owner-pair): Pair is tapped
@@ -1915,7 +1924,7 @@ fn alpha_overlay_porter_duff_and_head_fade() {
     let mut pen = ui::Pen::new(&mut hw, Rect::new(0, 0, W, trusted::BAND_H));
     ui::paint_over(&mut pen, status, 0, &ui::VoiceRender::ZERO, ui::LIGHT_INK, false);
     // Background pixel between glyphs must remain fully transparent so VIG0 shows through.
-    assert_eq!(hw.screen[(40 * W + 360) as usize], 0x0000_0000);
+    assert_eq!(hw.screen[(40 * W + 394) as usize], 0x0000_0000);
     // Notice battery soft outline and anti-aliased glyph pixels carry real alpha in bits 31:24.
     let mut saw_semi = false;
     let mut saw_opaque = false;
@@ -2480,9 +2489,9 @@ fn fogona_alpha_blended_dma0_full_vig0_and_decoupled_flips() {
     assert_eq!(b.open_rows_calls, 0);
     assert_eq!(b.blit_open_calls, 0);
     assert_eq!(b.ro_invalidations, vec![(0, 16, 48)], "only 16..48 invalidated for band_ink");
-    // Pixel under empty band area (`x=5, y=40` / `x=360, y=40`) has `alpha == 0` in `DMA0`, showing `VIG0` underneath!
-    assert_eq!(b.fb[b.fb_front & 1][(40 * W + 360) as usize], 0x0000_0000);
-    assert_eq!(b.shown_pixel(360, 40), 0xff22_4488, "app pixel visible through transparent DMA0 band");
+    // Pixel under empty band area (`x=5, y=40` / `x=394, y=40`) has `alpha == 0` in `DMA0`, showing `VIG0` underneath!
+    assert_eq!(b.fb[b.fb_front & 1][(40 * W + 394) as usize], 0x0000_0000);
+    assert_eq!(b.shown_pixel(394, 40), 0xff22_4488, "app pixel visible through transparent DMA0 band");
     assert_eq!(b.shown_pixel(360, 800), 0xff22_4488);
 
     // 2. Decoupled flips: advance frame clock & dirty `DMA0` (`fb_pending = Some`, `zc_pending = None`),
@@ -2506,7 +2515,7 @@ fn fogona_alpha_blended_dma0_full_vig0_and_decoupled_flips() {
     assert_eq!(d.call(&mut b, open, show1).op, protocol::OK);
     assert!(b.fb_pending.is_some() && b.zc_pending.is_some(), "VIG0 & DMA0 both armed for next VSync independently");
     assert!(b.vsync(&mut d));
-    assert_eq!(b.shown_pixel(360, 40), 0xffcc_eedd, "new app pixels visible behind alpha band immediately after VSync");
+    assert_eq!(b.shown_pixel(394, 40), 0xffcc_eedd, "new app pixels visible behind alpha band immediately after VSync");
     assert_eq!(b.shown_pixel(360, 800), 0xffcc_eedd);
     assert_eq!(b.blit_open_calls, 0);
 
@@ -2546,6 +2555,7 @@ fn fogona_alpha_blended_dma0_full_vig0_and_decoupled_flips() {
     assert!(!b.zc_hw_active);
     assert!(b.vsync(&mut d));
     assert_ne!(b.shown_pixel(360, trusted::PROMPT_Y + 40), 0xff11_3355);
+    assert_eq!(b.shown_pixel(360, 8), ui::ACCENT, "genuine trust cue on the single plane");
     // Dismiss prompt -> returns to full-screen VIG0 (0..1600) + fresh transparent DMA0 band (no Prompt/opaque leak!).
     let [bx, by, bw, bh] = trusted::prompt_rect(trusted::DENY);
     let (tx, ty) = ((bx + bw / 2) as i32, (by + bh / 2) as i32);
@@ -2559,11 +2569,26 @@ fn fogona_alpha_blended_dma0_full_vig0_and_decoupled_flips() {
     b.next_tap = Some((tx, ty, false));
     d.tick(&mut b);
     let _ = b.vsync(&mut d);
+    // The first retired frame already shows the regular header over a
+    // restored copy of the app. Only then may the two alpha planes return.
+    assert_ne!(b.shown_pixel(360, 8), ui::ACCENT);
+    assert_eq!(b.shown_pixel(360, 800), 0xff11_3355);
+    if b.fb_pending.is_some() || b.zc_pending.is_some() {
+        assert!(b.vsync(&mut d));
+    }
     assert!(b.zc_hw_active);
     assert_eq!(b.zc_vig0_rect, Some(SCREEN));
-    assert_eq!(b.fb[b.fb_front & 1][(40 * W + 360) as usize], 0x0000_0000, "transparent background restored cleanly after Prompt");
-    assert_eq!(b.shown_pixel(360, 40), 0xff11_3355);
+    assert_eq!(b.fb[b.fb_front & 1][(40 * W + 394) as usize], 0x0000_0000, "transparent background restored cleanly after Prompt");
+    assert_eq!(b.shown_pixel(394, 40), 0xff11_3355);
+    assert_eq!(b.shown_pixel(360, 8), ui::BG, "fixed opaque cue on alpha-over-app plane");
+    assert_eq!(b.fb[b.fb_front & 1][(8 * W + 360) as usize], ui::BG,
+        "idle cue stays opaque even when the rest of DMA0 is transparent");
     assert_eq!(b.shown_pixel(360, 800), 0xff11_3355);
+    let answer = d.call(&mut b, open, sync2);
+    assert_eq!(answer.arg & (protocol::EV_ANSWER | protocol::EV_ALLOW), protocol::EV_ANSWER);
+    if b.fb_pending.is_some() || b.zc_pending.is_some() {
+        assert!(b.vsync(&mut d));
+    }
 
     // 5. Prompt arrives while a `VIG0` flip (`zc_pending`) is still in-flight: must NOT drop Prompt!
     let next = 1 - b.zc_vig0_buf;
@@ -2579,12 +2604,30 @@ fn fogona_alpha_blended_dma0_full_vig0_and_decoupled_flips() {
     prompt2.arg = 88;
     prompt2.put_text(b"Mic");
     assert_eq!(d.call(&mut b, open, prompt2).op, protocol::OK);
+    // A DMA0 back buffer is free, but the single-pipe trusted frame cannot
+    // be shown until the VIG0 flip has retired. Even a long wait and a tap
+    // at its future Allow position must not approve the unseen question.
+    let [ax, ay, aw, ah] = trusted::prompt_rect(trusted::ALLOW);
+    let (ax, ay) = ((ax + aw / 2) as i32, (ay + ah / 2) as i32);
+    b.now += 2_000_000_000;
+    b.clock += 2000;
+    b.next_tap = Some((ax, ay, true));
+    d.tick(&mut b);
+    b.now += 50_000_000;
+    b.clock += 50;
+    b.next_tap = Some((ax, ay, false));
+    d.tick(&mut b);
+    b.next_tap = None;
+    let waiting = d.call(&mut b, open, sync2);
+    assert_eq!(waiting.arg & protocol::EV_ANSWER, 0, "unsubmitted question never arms");
+    assert!(b.zc_pending.is_some() && b.fb_pending.is_none());
     // VSync 1 retires `VIG0` (`zc_pending`), then `d.tick` immediately commits the buffered Prompt frame.
     assert!(b.vsync(&mut d));
     assert!(!b.zc_hw_active);
     assert!(b.fb_pending.is_some(), "buffered Prompt frame must still commit after zc_pending clears");
     assert!(b.vsync(&mut d));
     assert_ne!(b.shown_pixel(360, trusted::PROMPT_Y + 40), 0xff55_6677, "Prompt frame was not dropped");
+    assert_eq!(b.shown_pixel(360, 8), ui::ACCENT, "pending app flip cannot obscure cue");
     // Dismiss `prompt2` so the UI returns to `Mode::App` before section #6.
     b.now += 1_000_000_000;
     b.clock += 1000;
@@ -2680,6 +2723,37 @@ fn fogona_alpha_blended_dma0_full_vig0_and_decoupled_flips() {
     let _ = b.vsync(&mut d);
     assert_eq!(b.fb[b.fb_front & 1][(120 * W + 360) as usize], 0x0000_0000);
     assert_eq!(b.shown_pixel(360, 120), 0xff22_4488);
+
+    // 7. Losing focus before a classic client presents must not copy
+    // the app's untrusted top strip into the opaque system plane.
+    let mut quiet = protocol::Message::new(protocol::EXECUTE, protocol::SCREEN_SYNC,
+        protocol::SYNC_FOCUSED | protocol::SYNC_APP);
+    quiet.put_text(b"Scroll");
+    quiet.data[24..28].copy_from_slice(&status0.to_le_bytes());
+    d.call(&mut b, open, quiet);
+    for _ in 0..10 {
+        b.now += 20_000_000;
+        b.clock += 20;
+        d.tick(&mut b);
+        let _ = b.vsync(&mut d);
+    }
+    let next = 1 - b.zc_vig0_buf;
+    b.fill_open_gpu(next, SCREEN, ui::ACCENT);
+    let mut malicious = protocol::Message::new(protocol::EXECUTE, protocol::SCREEN_SHOW, 0);
+    malicious.arg = (H << 16) | W;
+    malicious.data[0] = next as u8;
+    malicious.data[1] = 1;
+    assert_eq!(d.call(&mut b, open, malicious).op, protocol::OK);
+    let _ = b.vsync(&mut d);
+    let _ = b.vsync(&mut d);
+    assert_ne!(b.shown_pixel(360, 8), ui::ACCENT);
+    let lost = protocol::Message::new(protocol::EXECUTE, protocol::SCREEN_SYNC, 0);
+    assert_eq!(d.call(&mut b, open, lost).op, protocol::OK);
+    let _ = b.vsync(&mut d);
+    let _ = b.vsync(&mut d);
+    assert!(!b.zc_hw_active);
+    assert_ne!(b.shown_pixel(360, 8), ui::ACCENT,
+        "unfocused app pixels must never replace the protected DMA0 cue");
 }
 
 #[test]
@@ -2778,7 +2852,8 @@ fn band_paints_active_theme_grounds_with_adaptive_ink_and_cutout() {
             ui::band_app_on(&mut pen, status, 0, &ui::VoiceRender::ZERO, studio, Some(ground));
         }
         assert_eq!(hw.screen[0], ground, "row 0 background for {ground:#x}");
-        assert_eq!(hw.screen[(35 * W + 360) as usize], ground, "center gap matches {ground:#x}");
+        assert_eq!(hw.screen[(35 * W + 394) as usize], ground, "outside ring matches {ground:#x}");
+        assert_eq!(hw.screen[(35 * W + 360) as usize], ui::BG, "camera ring remains fixed");
         assert_eq!(hw.screen[((trusted::BAND_H - 1) * W + 360) as usize], ground, "bottom band row matches {ground:#x}");
         // Verify battery box interior uses adaptive ink and numeral cutout uses `ground` (or contrasting ink).
         let (bx, by, bw, bh) = ui::battery_box_in(87, false, studio);

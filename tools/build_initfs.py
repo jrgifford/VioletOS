@@ -698,7 +698,7 @@ def root_certificates():
 # question: runtime/open/sysui.rs `manifest_why`); '#' starts a comment.
 # An app without one gets only its own /data, the screen and touch.
 MANIFEST = "manifest.txt"
-CAPS = ("net", "audio-out", "mic", "bluetooth", "camera", "hci", "wifi-admin", "system", "install-apps", "biometrics", "location", "llm")
+CAPS = ("net", "audio-out", "mic", "bluetooth", "camera", "hci", "wifi-admin", "system", "install-apps", "biometrics", "location", "llm", "usb-serial")
 SHARE = re.compile(r"[A-Za-z0-9_-][A-Za-z0-9._-]{0,22}")
 SERVE = ("apps", "lan")
 WHY = 96
@@ -990,6 +990,15 @@ def main(out, python=True, compress=False, skip=(), arch=None, bundle_python=Fal
                 for app in active_apps:
                     if app.name not in standalone and (app / "Cargo.toml").exists():
                         files[f"apps/{app.name}"] = ((cargo_out / cargo_package(app)).read_bytes(), 0o100755)
+    if board == "play" and (meter := os.environ.get("VIOLET_METER_DIR")):
+        cargo, env = cargo_build_env(arch)
+        target = ARCHES[arch]["target"]
+        subprocess.run([cargo, "build", "--release", "--locked", "--target", target,
+                        "--manifest-path", str(Path(meter).resolve() / "Cargo.toml"),
+                        "--features", "violet/image-fonts"], env=env, check=True)
+        binary = Path(env["CARGO_TARGET_DIR"]) / target / "release" / "meter"
+        files["apps/meter"] = (binary.read_bytes(), 0o100755)
+        files["etc/cell-meter"] = (b"1", 0o100444)
     # Ship the handoff's offline region by default: Lastbook's own map set, the centre of
     # Berlin (Faceplate round 23). A regional Lastbook import can replace it without changing
     # the apps (VIOLET_LASTBOOK_MAP: a .vmap, or a Lastbook map database that is packed here;
@@ -1036,6 +1045,8 @@ def main(out, python=True, compress=False, skip=(), arch=None, bundle_python=Fal
     built = lambda name: f"apps/{name}" in files or any(k.startswith(f"apps/{name}/") for k in files)
     titles = [f"{a.name}\t{(a / 'app.txt').read_text().strip()}" for a in apps
               if (a / "app.txt").exists() and built(a.name)]
+    if "etc/cell-meter" in files:
+        titles.append("meter\tMeter")
     files["apps/.home"] = ("\n".join(titles).encode() + b"\n", 0o100644)
     files["apps/.manifests"] = (pack_manifests([a for a in apps if a.is_dir() and built(a.name)]).encode(), 0o100644)
     # Python from tools/build_python.py, when it has been built.

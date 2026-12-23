@@ -44,7 +44,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             && Snapshot.directory == nil
             && !AppDelegate.shared.onboarding.needed
             && !AppDelegate.shared.onboarding.fixture.fresh
-        if CommandLine.arguments.contains("--emulator") || normalLaunch {
+        if CommandLine.arguments.contains("--emulator") || OnboardingLaunch.previewOnly(CommandLine.arguments) || normalLaunch {
             Emulator.shared.start()
         }
         // `--write-app "Title|what it is"`: the Mac writes that app at once (to check the writer without the window)
@@ -66,6 +66,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 @main
 struct VioletAgentApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var delegate
+    @ObservedObject private var router = ShellRouter.shared
+    private var compact: Bool { router.previewOnly && !AppDelegate.shared.onboarding.needed && PreviewScreen.requested == nil }
     var body: some Scene {
         Window("Violet", id: "host") {
             if let screen = PreviewScreen.requested {
@@ -76,8 +78,8 @@ struct VioletAgentApp: App {
         }
         .defaultAppStorage(AgentIsolation.defaults)
         .windowStyle(.hiddenTitleBar)
-        .defaultSize(width: 980, height: 760)
-        .windowResizability(.contentMinSize)
+        .defaultSize(width: compact ? 340 : 980, height: 760)
+        .windowResizability(compact ? .contentSize : .contentMinSize)
         Settings {
             HostPrivacySettings()
                 .defaultAppStorage(AgentIsolation.defaults)

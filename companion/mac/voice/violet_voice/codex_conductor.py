@@ -76,6 +76,8 @@ TURN_FAILURES = {
     'model_required': 'Choose a ChatGPT model on your Mac.',
     'account_changed': 'You’re signed in to a different ChatGPT account. Start a new chat to continue.',
     'chatgpt_login_required': 'Sign in to ChatGPT again on your Mac.',
+    'antigravity_login_required': 'Sign in to Google Antigravity again on your Mac.',
+    'antigravity_missing': 'Google Antigravity CLI (agy) isn’t installed on this Mac.',
     'usage_limit': 'You’ve reached your ChatGPT usage limit. Try again later or choose another model.',
     'rate_limit': 'ChatGPT is getting too many requests. Wait a minute, then send again.',
     'overloaded': '{model} is busy right now. Send again in a moment.',
@@ -363,7 +365,9 @@ class CodexConductor:
         try:
             self._open(self.sessions['conversation'], self._policy(), self._conversation_tools())
         except Exception as exc:
-            code = str(exc) if str(exc) in {'chatgpt_login_required', 'model_unavailable', 'fast_unavailable',
+            code = str(exc) if str(exc) in {'chatgpt_login_required', 'antigravity_login_required',
+                                           'antigravity_missing',
+                                           'model_unavailable', 'fast_unavailable',
                                            'model_mode_mismatch', 'voice_isolation_unavailable'} else 'codex_start_failed'
             self.log(self.sessions['conversation'], 'failure', reason=code)
             self.bus.emit('error', message=code, code=code if code in TURN_FAILURES else 'turn_failed')

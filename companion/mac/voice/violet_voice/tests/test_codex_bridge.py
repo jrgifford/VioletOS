@@ -27,7 +27,7 @@ from violet_voice.codex_client import CodexClient
 from test_mac_typed_audio import _FakeSpeaker, _FakeUtterance
 from violet_voice.codex_conductor import TaskAnnouncement
 from violet_voice.conductor import VioletConductor
-from violet_voice.local_inkling import InklingUnavailable
+from violet_voice.local_inkling import InklingUnavailable, LocalInklingChat
 from violet_voice.transcripts import Transcripts
 
 NODE = os.environ.get("VIOLET_NODE_BIN") or shutil.which("node")
@@ -602,6 +602,24 @@ class StoppedCodexTests(unittest.TestCase):
         told = [(owner, text) for _, owner, text in self.chat.told]
         self.assertEqual((len(told), told[1]), (2, (False, "Hello.")))
         self.assertEqual([told[0][1].count(x) for x in ("a local question", "A local answer", "delegated")], [1, 1, 1])
+
+    def test_reopened_edit_keeps_the_request_and_submits_one_build_for_the_answer(self):
+        local = LocalInklingChat(lambda: "", tool_executor=Mock())
+        local.ready.set()
+        edit = "Can you make the comet game more colorful?"
+        context = [{"user": True, "text": edit}, {"user": False, "text": "Which colors?"}]
+        request = "Give the comet game a rainbow palette"
+        turn = {"text": "Working on it.", "tool": {"tool": "build_app", "arguments": {"request": request}}}
+        c = self.conductor("hybrid", local, context=context, turns=[turn])
+        with patch("violet_voice.local_inkling._chat_stream", side_effect=AssertionError), \
+             patch("violet_voice.local_inkling._chat_completion", side_effect=AssertionError):
+            c.inject_text_turn("Rainbows.", origin="phone")
+            self.assertEqual(self.answered(1)["text"], turn["text"])
+        self.assertEqual(self.history(), [(True, edit), (False, "Which colors?")])
+        submitted, = self.codex.calls("turn/start")
+        self.assertIn("Rainbows.", submitted["input"][0]["text"])
+        self.assertEqual(c.bridge.sent, [("build", {"task": 1, "request": request})])
+        local.tool_executor.assert_not_called()
 
     def test_a_message_that_was_not_sent_is_not_in_the_chat_so_far(self):
         self.conductor(die_on="turn/start")

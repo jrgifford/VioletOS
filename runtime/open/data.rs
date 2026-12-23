@@ -539,3 +539,8 @@ pub fn after_fault() {
 mod volume;
 #[cfg(all(target_os = "none", not(files_bridge)))]
 pub use volume::{log_rate, unlock, AppWindow};
+
+#[cfg(target_os = "none")]
+pub fn wipe_credential_window() { for b in storage_window() { unsafe { core::ptr::write_volatile(b,0) } } }
+#[cfg(all(target_os = "none", not(files_bridge)))]
+pub use volume::credential_call;

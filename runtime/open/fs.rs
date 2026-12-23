@@ -566,3 +566,22 @@ fn slash_join(a: &str, b: &str) -> String {
     s.push_str(b);
     s
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn canonical_vault_entry_is_only_the_exact_bundle_program() {
+        let mut fs=Fs::new(&[]);
+        fs.mount_bundle("signal",100,"bin/signal",&[("bin/signal",0,4096,S_IFREG|0o755),("libexec/helper",4096,4096,S_IFREG|0o755)]);
+        assert_eq!(fs.started_as("/apps/signal/bin/signal"),"/apps/signal");
+        assert_eq!(fs.started_as("/apps/signal/libexec/helper"),"/apps/signal/libexec/helper");
+        assert_eq!(fs.started_as("/apps/other/bin/signal"),"/apps/other/bin/signal");
+        assert_eq!(fs.started_as("/apps/rawapp"),"/apps/rawapp");
+        assert!(fs.bundle_file("/apps/signal/bin/signal").is_some());
+        fs.unmount_bundle("signal");
+        assert_eq!(fs.started_as("/apps/signal/bin/signal"),"/apps/signal/bin/signal");
+    }
+
+}

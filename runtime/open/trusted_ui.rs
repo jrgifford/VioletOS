@@ -52,6 +52,13 @@ enum VoiceAction {
 mod voice_header;
 use voice_header::VoiceUi;
 
+struct ReleasePrompt {
+    pid: u32,
+    until: u64,
+    candidate: super::appstore::PreparedRelease,
+    answer: Option<bool>,
+}
+
 struct State {
     consent: sysui::Consent,
     notes: sysui::Notes,
@@ -72,6 +79,7 @@ struct State {
     screen_share: Option<(u32, String, bool)>,
     /// Pending Display prompt for screen sharing: (pid, owner, one_shot).
     screen_prompt: Option<(u32, String, bool)>,
+    release_prompt: Option<ReleasePrompt>,
     /// Recent user denial on a screen-share prompt for `pid` (consumed once by caller).
     screen_denied: Option<u32>,
     /// What the last SYNC said, to send another when it changes.
@@ -145,6 +153,7 @@ fn st() -> &'static mut State {
             asked: None,
             screen_share: None,
             screen_prompt: None,
+            release_prompt: None,
             screen_denied: None,
             told: [u32::MAX; 10],
             answered: false,
@@ -184,6 +193,34 @@ fn st() -> &'static mut State {
 pub(super) fn call(m: Message) -> Message {
     let r = m.call(sys::SLOT_DISPLAY);
     st().word = r.value;
+    // Every SYNC consumes Display events, including the immediate screen-off call.
+    if m.key == SCREEN_SYNC && r.op == OK && r.arg & EV_PROMPT_GONE != 0 {
+        let gone = u32::from_le_bytes(r.data[16..20].try_into().unwrap());
+        if gone != 0 {
+            // A withdrawn question has no answer to save in /data/.grants.
+            let s = st();
+            if s.asked.is_some_and(|(pid, _)| pid == gone) {
+                s.asked = None;
+                s.consent.cancel(gone);
+            }
+            if s.screen_prompt.as_ref().is_some_and(|(pid, _, _)| *pid == gone) {
+                s.screen_prompt = None;
+            }
+            if let Some(prompt) = s.release_prompt.as_mut().filter(|p| p.pid == gone) {
+                prompt.answer = Some(false);
+            }
+            if s.enroll_prompt.as_ref().is_some_and(|(pid, _, _)| *pid == gone) {
+                s.enroll_prompt = None;
+            }
+            #[cfg(not(target_arch = "aarch64"))]
+            {
+                let bt = super::btlink::service();
+                if bt.prompt.up(gone) {
+                    bt.prompt.refused(&mut bt.host);
+                }
+            }
+        }
+    }
     r
 }
 
@@ -671,6 +708,7 @@ impl Runtime {
         }
         // A prompt whose app went away or left the screen is withdrawn (one
         // raised by another process of the app on screen stays).
+        let migration_cable = credential_cable();
         let s = st();
         if let Some(pid) = s.consent.prompt.as_ref().filter(|p| p.pid != s.front && !on_screen(&s.front_owner, &p.owner)).map(|p| p.pid) {
             s.consent.cancel(pid);
@@ -678,6 +716,13 @@ impl Runtime {
         if let Some((pid, _, _)) = s.screen_prompt.as_ref().filter(|(p, _, _)| *p != s.front).cloned() {
             s.screen_prompt = None;
             call(Message::new(EXECUTE, SCREEN_PROMPT, 0).with_arg(pid));
+        }
+        if s.release_prompt.as_ref().is_some_and(|p| {
+            p.pid != front || now >= p.until || s.asleep || s.usb || s.word & ST_LOCKED != 0
+        }) || migration_cable {
+            if let Some(prompt) = st().release_prompt.take() {
+                call(Message::new(EXECUTE, SCREEN_PROMPT, 0).with_arg(prompt.pid));
+            }
         }
         if st().word & ST_SCREEN_SHARE == 0 && st().screen_share.is_some() {
             st().screen_share = None;
@@ -808,7 +853,7 @@ impl Runtime {
 
     /// The prompt Display shows is the one Consent has up (or none).
     fn ui_prompt(&mut self) {
-        let want = st().consent.prompt.as_ref().map(|p| (p.pid, p.cap.0));
+        let want = st().consent.prompt.as_ref().map(|p| (p.pid, p.cap.display_word()));
         if want == st().asked {
             return;
         }
@@ -868,12 +913,14 @@ impl Runtime {
                 fp_unlock_set(false);
             }
         }
+        let migration_answer = events & (EV_ANSWER | EV_CREDENTIAL_MIGRATION)
+            == (EV_ANSWER | EV_CREDENTIAL_MIGRATION);
         // A Bluetooth pairing prompt's answer goes to the host (bluetooth.rs
         // `PairPrompt`; AArch32: on AArch64 it is the Bluetooth service's).
         #[cfg(not(target_arch = "aarch64"))]
         let bt_answered = {
             let bt = super::btlink::service();
-            let up = events & EV_ANSWER != 0 && bt.prompt.up(answered);
+            let up = !migration_answer && events & EV_ANSWER != 0 && bt.prompt.up(answered);
             if up {
                 let allow = events & EV_ALLOW != 0;
                 bt.prompt.answer(&mut bt.host, answered, allow);
@@ -888,7 +935,12 @@ impl Runtime {
             let _ = self.fs.unlink("/tmp/.agent-screen", false);
             note("screen share revoked");
         }
-        if bt_answered {
+        if migration_answer {
+            let valid = st().front == answered && !locked() && opened() && !st().asleep && !credential_cable();
+            if let Some(p) = st().release_prompt.as_mut().filter(|p| p.pid == answered) {
+                p.answer = Some(valid && events & EV_ALLOW != 0);
+            }
+        } else if bt_answered {
         } else if events & EV_ANSWER != 0 && answered == sysui::SystemAsk::PID {
             let allow = events & EV_ALLOW != 0;
             st().system.closed(allow);
@@ -1112,6 +1164,7 @@ impl Runtime {
             if matches!(to, Mode::Lock | Mode::Entry) {
                 st().screen_share = None;
                 st().screen_prompt = None;
+                st().release_prompt = None;
                 st().screen_denied = None;
             }
             // Under system UI nothing records unless an already-active authorized
@@ -1186,6 +1239,62 @@ impl Runtime {
             usb: st().usb,
             locked: locked(),
             covered,
+        }
+    }
+
+    /// A protected update may commit only from the foreground genuine Store
+    /// after a fresh Display approval for this unchanged staged release.
+    pub(super) fn protected_release_consent(&self, i: usize, candidate: &super::appstore::PreparedRelease) -> Result<(), &'static str> {
+        let app = self.apps[i].as_ref().ok_or("not allowed")?;
+        let pid = app.pid;
+        if app.path != super::STORE_APP || app.new_hash || self.fs.from_layer(&app.path) || self.foreground != Some(i)
+            || !self.focused || self.power.asleep || !credential_display_ready(pid) || credential_cable() {
+            return Err("protected release needs the trusted Store in front");
+        }
+        if !candidate.requires_migration_approval() { return Ok(()); }
+        let now = sys::now_ns();
+        if st().release_prompt.as_ref().is_some_and(|p| p.pid == pid && p.candidate == *candidate && now < p.until) {
+            return match st().release_prompt.as_ref().and_then(|p| p.answer) {
+                Some(true) => { st().release_prompt = None; Ok(()) },
+                Some(false) => { st().release_prompt = None; Err("credential migration denied") },
+                None => Err("credential migration pending"),
+            };
+        }
+        if st().release_prompt.is_some() || st().consent.prompt.is_some() || st().asked.is_some()
+            || st().screen_prompt.is_some() || st().enroll_prompt.is_some() {
+            return Err("credential migration busy");
+        }
+        let mut m = Message::new(EXECUTE, SCREEN_PROMPT, CAP_CREDENTIAL_MIGRATION).with_arg(pid);
+        put_title(&mut m, candidate.name());
+        if call(m).op != OK { return Err("credential migration busy"); }
+        st().release_prompt = Some(ReleasePrompt { pid, until: now.saturating_add(120_000_000_000), candidate: candidate.clone(), answer: None });
+        Err("credential migration pending")
+    }
+
+    pub(super) fn cancel_protected_release(&self, name: &str) {
+        if st().release_prompt.as_ref().is_some_and(|p| p.candidate.name() == name) {
+            let prompt = st().release_prompt.take().unwrap();
+            if prompt.answer.is_none() {
+                call(Message::new(EXECUTE, SCREEN_PROMPT, 0).with_arg(prompt.pid));
+            }
+        }
+    }
+
+    pub(super) fn confirmed_protected_release(&self, i: usize, name: &str) -> Result<super::appstore::PreparedRelease, &'static str> {
+        let app = self.apps[i].as_ref().ok_or("not allowed")?;
+        if app.path != super::STORE_APP || app.new_hash || self.fs.from_layer(&app.path)
+            || self.foreground != Some(i) || !self.focused || self.power.asleep
+            || !credential_display_ready(app.pid) || credential_cable() {
+            return Err("protected release needs the trusted Store in front");
+        }
+        let Some(p) = st().release_prompt.as_ref() else { return Err("credential migration canceled"); };
+        if p.pid != app.pid || p.candidate.name() != name || sys::now_ns() >= p.until {
+            return Err("credential migration canceled");
+        }
+        match p.answer {
+            None => Err("credential migration pending"),
+            Some(false) => { st().release_prompt = None; Err("credential migration denied") },
+            Some(true) => Ok(st().release_prompt.take().unwrap().candidate),
         }
     }
 
@@ -1345,3 +1454,9 @@ impl Runtime {
         }
     }
 }
+
+/// Fresh Display gate; the PID is obtained from the trapped app by Runtime.
+pub fn credential_display_ready(pid:u32)->bool {
+    pid!=0 && call(Message::new(EXECUTE, SCREEN_VAULT_QUERY, 0).with_arg(pid)).op==OK
+}
+pub fn credential_cable()->bool { st().usb || cable_touched(sys::now_ns()) }

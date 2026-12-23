@@ -16,6 +16,8 @@ See [the release guide](UPDATER.md) to assemble a distributable app with its own
 
 ## The window
 
+Pass `--preview-only` to launch directly in compact Preview. The Preview menu also offers Hide chat, and its Show chat control restores the main window. These actions do not change saved sidebar visibility.
+
 The window is your agent ([Sidebar.swift](VioletAgent/Sidebar.swift), [AgentView.swift](VioletAgent/AgentView.swift), [Composer.swift](VioletAgent/Composer.swift)), in a look drawn from references measured with extract-taste ([taste](taste): apple.com, 1x.tech/neo, truffle.net, gentle.systems, the ChatGPT iPhone app) and from ChatGPT's Mac app read with REA ([taste/chatgpt-study.md](taste/chatgpt-study.md)). The values are in [Style.swift](VioletAgent/Style.swift).
 
 - **The window** has the Mac's own close, minimise and zoom buttons, set in from the corner in a 52-point bar, and the rounder corners the Mac gives a window with a toolbar (an empty unified toolbar under a hidden title, as ChatGPT's and Codex's windows have: `WindowChrome` in Style.swift).
@@ -101,7 +103,7 @@ Each online phone has a worker for microphone gating, conversation, transcripts 
 | [local_inkling.py](voice/violet_voice/local_inkling.py) | Inkling 2 Mini chat, tool execution, and multimodal screen inspection client over NanoServer |
 | [model_daemon.py](voice/violet_voice/model_daemon.py) | Shares ASR, turn detection and Phonon weights, and keeps each worker’s streaming state on its own private socket connection |
 | [phone.py](voice/violet_voice/phone.py) | VioletOS phone proxy and screenshot/touch `VisionSession` |
-| [codex-bridge](voice/codex-bridge) | Minimal Node.js stdio bridge to `codex app-server` for Codex CLI mode and journal research |
+| [codex-bridge](voice/codex-bridge) | Minimal Node.js stdio bridge to `codex app-server` and Google Antigravity (`agy acp --stdio`) |
 | [scripts](scripts) | Standalone non-voice helpers: `companion_accounts.py`, `publishing_account.py`, `github_source.py`, and `share.py` |
 
 On startup, the Agent tab restores up to 200 recent transcript entries from the profile. Voice server state lives in the phone’s `voice` folder: `identity.json` (name and voice), `journal/` (diary and memory), `transcripts/`, and `violet-instructions.json`. The default assistant name is **Violet** (rename anytime via **Rename…**, `--name`, or by asking). Interrupting works by tapping the circle on the phone, saying "wait", or talking over Violet. `voice.log` in the phone’s directory is the voice server log.
@@ -121,8 +123,8 @@ For paired Agent telemetry, Sentinel polls the active TCP proxy over an authenti
 | Pairing, keys and the encrypted link | [Secure.swift](VioletAgent/Secure.swift), [PhoneLink.swift](VioletAgent/PhoneLink.swift), [docs/agent-protocol.md](../../docs/agent-protocol.md) |
 | The relay connection (the Chariot service or a local relay) | [Relay.swift](VioletAgent/Relay.swift), [tools/chariot-relay](../../tools/chariot-relay) |
 | Identity and paired phones, in the login Keychain | [Store.swift](VioletAgent/Store.swift) |
-| Voice backends (Local Inkling / Codex / Bro) | [VoiceAgent.swift](VioletAgent/VoiceAgent.swift), [BroAgent.swift](VioletAgent/BroAgent.swift), [NanoServer.swift](VioletAgent/NanoServer.swift), [voice](voice) |
-| App builders (Local Inkling or Codex) | [LocalInklingBuilder.swift](VioletAgent/LocalInklingBuilder.swift), [violet_builder](violet_builder), [Codex.swift](VioletAgent/Codex.swift) |
+| Voice backends (Local Inkling / Codex / Antigravity / Bro) | [VoiceAgent.swift](VioletAgent/VoiceAgent.swift), [BroAgent.swift](VioletAgent/BroAgent.swift), [NanoServer.swift](VioletAgent/NanoServer.swift), [voice](voice) |
+| App builders (Local Inkling, Codex, or Antigravity) | [LocalInklingBuilder.swift](VioletAgent/LocalInklingBuilder.swift), [violet_builder](violet_builder), [Codex.swift](VioletAgent/Codex.swift), [Antigravity.swift](VioletAgent/Antigravity.swift) |
 | Host identity, pairing and shared services | [HostModel.swift](VioletAgent/HostModel.swift) |
 | Per-phone orchestration, installs and timings | [AgentModel.swift](VioletAgent/AgentModel.swift) |
 | The camera scanner, and the code this Mac shows | [Scanner.swift](VioletAgent/Scanner.swift), `PairSheet` in [VioletAgentApp.swift](VioletAgent/VioletAgentApp.swift) |

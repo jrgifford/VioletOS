@@ -274,10 +274,9 @@ impl Typography {
         if self.width(style, value) <= width {
             return value.to_string();
         }
-        let mut chars: Vec<char> = value.chars().collect();
-        while chars.len() > 1 {
-            chars.pop();
-            let trial = chars.iter().collect::<String>().trim_end().to_string() + "…";
+        let mut text = value.to_string();
+        while crate::emoji::pop(&mut text) && !text.is_empty() {
+            let trial = text.trim_end().to_string() + "…";
             if self.width(style, &trial) <= width {
                 return trial;
             }

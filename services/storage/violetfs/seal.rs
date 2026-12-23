@@ -202,6 +202,16 @@ impl<D: BlockDev> Fs<D> {
         self.dev.mac(MAC_TERM, &[&(blk as u64).to_le_bytes(), data]).unwrap_or([0; 32])
     }
 
+    fn block_term(&mut self, blk: u32, src: u32) -> Result<[u8; 32], Error> {
+        match (0..NC).find(|&i| self.cache[i].blk == blk) {
+            Some(i) => Ok(self.term(blk, &self.cache[i].data)),
+            None => {
+                Self::dread(&mut self.dev, src, &mut self.tmp)?;
+                Ok(self.term(blk, &self.tmp))
+            }
+        }
+    }
+
     /// The tag after the running transaction: its blocks' new terms added
     /// to what `dirty` and `forget` toggled. The blocks are in the cache or
     /// in their journal slots (all written back by now).
@@ -210,17 +220,17 @@ impl<D: BlockDev> Fs<D> {
         xor(&mut tag, &self.seal.delta);
         for e in 0..self.n {
             let target = le32(&self.rec, 16 + 8 * e);
-            if target == 0 {
-                continue;
+            if target != 0 {
+                let t = self.block_term(target, self.g.journal + 1 + e as u32)?;
+                xor(&mut tag, &t);
             }
-            let t = match (0..NC).find(|&i| self.cache[i].blk == target) {
-                Some(i) => self.term(target, &self.cache[i].data),
-                None => {
-                    Self::dread(&mut self.dev, self.g.journal + 1 + e as u32, &mut self.tmp)?;
-                    self.term(target, &self.tmp)
-                }
-            };
-            xor(&mut tag, &t);
+        }
+        for k in self.seal.anchor.hw..self.seal.hw.min(self.g.itable_blocks) {
+            let blk = self.g.itable_start + k;
+            if self.slot_of(blk).is_none() {
+                let t = self.block_term(blk, blk)?;
+                xor(&mut tag, &t);
+            }
         }
         Ok(tag)
     }

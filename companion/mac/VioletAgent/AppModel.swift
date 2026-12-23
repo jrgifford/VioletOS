@@ -214,6 +214,7 @@ final class AppModelService {
     enum Backend: Equatable {
         case chat(port: Int)
         case codex(home: String, provider: String?)
+        case antigravity(binary: String)
     }
 
     struct Pending {

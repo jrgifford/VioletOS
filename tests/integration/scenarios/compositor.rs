@@ -7,6 +7,7 @@
 use crate::display::{self, scene::H, trusted::BAND_H, ui};
 use crate::kernel::{self, WIDTH};
 use crate::protocol::*;
+use crate::open::sysui::Mode;
 use crate::world::*;
 
 const RED: u32 = 0xffe0_1020;
@@ -25,6 +26,46 @@ fn set_passcode(w: &mut World, pin: &str) {
 }
 fn frames() -> u32 {
     display::with(|d, _| d.comp.budget.frames)
+}
+
+#[test]
+fn fixed_trust_ring_ignores_every_shipped_theme_and_scrim() {
+    use crate::open::sysui::resolve_band_look;
+    let _w = phone();
+    let themes = ["ivory", "signal", "grey", "paper", "sand", "sage", "slate", "concrete",
+        "fog", "ash", "bone", "neutral", "aluminium", "anthracite", "plan", "navy",
+        "internet", "print", "mint", "fern", "celadon", "studio"];
+    let grounds = [None, Some("0"), Some("50"), Some("100"), Some("200"), Some("300"),
+        Some("400"), Some("500"), Some("600"), Some("700"), Some("800"), Some("850"),
+        Some("900"), Some("950")];
+    let mut looks = 0;
+    display::with(|_, board| {
+        for theme in themes {
+            for form in ["faceplate", "studio"] {
+                for appearance in ["light", "dark"] {
+                    for depth in ["deep", "lifted"] {
+                        for ground in grounds {
+                            let look = resolve_band_look(Some(form), Some(theme), Some(appearance),
+                                ground, None, Some(depth), false);
+                            let bg = look.ground.expect("shipped theme has a ground");
+                            looks += 1;
+                            for dim in 0..=46 {
+                                let at = 8 * WIDTH + 360;
+                                board.screen[at] = ui::scrim_pixel(bg, dim);
+                                let mut pen = ui::Pen::new(board, display::scene::Rect::new(360, 8, 361, 9));
+                                ui::trust_ring(&mut pen, false);
+                                assert_eq!(pen.hw.screen[at], ui::BG,
+                                    "{theme}/{form}/{appearance}/{depth}/{ground:?}, scrim={dim}");
+                                ui::trust_ring(&mut pen, true);
+                                assert_eq!(pen.hw.screen[at], ui::ACCENT);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    });
+    assert_eq!(looks, 2464);
 }
 
 #[test]
@@ -151,6 +192,28 @@ fn the_screen_going_off_locks_in_display() {
     crate::open::trusted_ui::screen_on();
     w.settle();
     assert_eq!(w.screen.pixel(45, 805), ui::PANEL, "the lock screen is what comes back");
+}
+
+#[test]
+fn an_interrupted_question_is_cancelled_without_recording_a_user_answer() {
+    let mut w = phone();
+    w.install("myapp", "caps: net\n");
+    let app = w.open_app("myapp");
+    w.present(app, RED);
+    assert!(w.app(app).sys("consent net").starts_with("pending"));
+    w.settle();
+    assert_eq!(w.mode(), Mode::Prompt);
+    let before = crate::open::trusted_ui::with(|s| s.answers);
+    crate::open::trusted_ui::screen_off();
+    crate::open::trusted_ui::screen_on();
+    w.settle();
+    assert_eq!(w.mode(), Mode::App);
+    assert_eq!(crate::open::trusted_ui::with(|s| s.answers), before);
+    assert!(crate::open::trusted_ui::with(|s| s.consent.prompt.is_none()));
+    assert!(w.app(app).sys("consent net").starts_with("pending"), "the next request asks again");
+    w.settle();
+    w.answer_prompt(false);
+    assert_eq!(w.mode(), Mode::App);
 }
 
 #[test]

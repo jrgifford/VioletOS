@@ -3,6 +3,7 @@
 // and the one new chat a newly paired phone gets. Foundation only, so Tests/OnboardingHost.swift checks all of it.
 // OnboardingView.swift draws it and runs what it decides.
 import Foundation
+import CoreGraphics
 
 // MARK: the choice
 
@@ -10,11 +11,13 @@ import Foundation
 /// onboarding existed: nothing new is asked of them and nothing is gated.
 enum ModelPath: String, Codable, CaseIterable, Sendable {
     case local
+    /// Cloud-only (raw value kept as "chatgpt" so existing `onboarding.json` files decode cleanly).
     case chatGPT = "chatgpt"
     case both
 
-    var wantsLocal: Bool { self != .chatGPT }
-    var wantsChatGPT: Bool { self != .local }
+    var wantsLocal: Bool { self == .local || self == .both }
+    var wantsCloud: Bool { self == .chatGPT || self == .both }
+    var wantsChatGPT: Bool { wantsCloud }
 }
 
 /// What is kept between launches, in `<support>/onboarding.json` (so each profile has its own).
@@ -23,6 +26,8 @@ struct OnboardingRecord: Codable, Equatable {
     /// setup was finished (or was never needed)
     var done = false
     var path: ModelPath?
+    /// chosen cloud provider when `path` uses a cloud account (nil on older records: ChatGPT)
+    var cloudProvider: CloudProviderDefault?
     /// the user cancelled the local download: it is not taken up again by itself
     var localPaused = false
     /// how much of "the local models are here" the user has seen in the sidebar: 1 installed, 2 chat ready
@@ -39,6 +44,7 @@ struct OnboardingRecord: Codable, Equatable {
         version = try c.decodeIfPresent(Int.self, forKey: .version) ?? 1
         done = try c.decodeIfPresent(Bool.self, forKey: .done) ?? false
         path = (try? c.decodeIfPresent(ModelPath.self, forKey: .path)) ?? nil
+        cloudProvider = (try? c.decodeIfPresent(CloudProviderDefault.self, forKey: .cloudProvider)) ?? nil
         localPaused = try c.decodeIfPresent(Bool.self, forKey: .localPaused) ?? false
         acknowledged = try c.decodeIfPresent(Int.self, forKey: .acknowledged) ?? 0
         pendingChat = try c.decodeIfPresent(String.self, forKey: .pendingChat)
@@ -112,14 +118,47 @@ enum OnboardingLaunch: Equatable {
 
     /// arguments that drive the app from a script or show made-up screens: setup never stands in their way
     static let automation: Set<String> = ["--preview", "--pair", "--show-code", "--say", "--install", "--uninstall",
-                                          "--write-app", "--unpair", "--unpair-remote", "--emulator", "--emulator-ctl",
+                                          "--write-app", "--unpair", "--unpair-remote", "--emulator", "--preview-only", "--emulator-ctl",
                                           "--headless", "--backend", "--record-mic", "--ring-frames", "--app-icon"]
+
+    static func previewOnly(_ arguments: [String]) -> Bool {
+        arguments.contains("--preview-only")
+    }
+
+    /// Restore the prior normal window when there is one. A direct compact
+    /// launch needs enough room for both the sidebar and the 340-point Preview.
+    static func restoredPreviewFrame(compact: CGRect, previous: CGRect?, visible: CGRect) -> CGRect {
+        var frame = previous ?? CGRect(x: compact.maxX - 1100, y: compact.minY,
+                                       width: 1100, height: compact.height)
+        frame.size.width = min(max(frame.width, 980), visible.width)
+        frame.size.height = min(frame.height, visible.height)
+        frame.origin.x = min(max(frame.minX, visible.minX), visible.maxX - frame.width)
+        frame.origin.y = min(max(frame.minY, visible.minY), visible.maxY - frame.height)
+        return frame
+    }
 
     static func decide(record: OnboardingRecord?, signals: ExistingSignals, arguments: [String], fresh: Bool) -> OnboardingLaunch {
         if fresh { return .show }
         if arguments.contains(where: automation.contains) { return .skip }
         if let record { return record.done ? .skip : .show }
         return signals.existing ? .migrate : .show
+    }
+}
+
+/// Whether discovering an existing cloud CLI login may change the user's mode or default provider.
+/// Passive discovery on disk never leaves an explicit Local choice or switches providers;
+/// only an explicit user connect action does.
+enum CloudDiscoveryPolicy {
+    static func shouldLeaveLocalMode(record: OnboardingRecord, explicitUserAction: Bool) -> Bool {
+        explicitUserAction && record.done && record.path == .local
+    }
+
+    static func shouldAutoSelectProvider(explicitUserAction: Bool, codexConnected: Bool, savedDefault: CloudProviderDefault?) -> Bool {
+        explicitUserAction && !codexConnected && savedDefault == nil
+    }
+
+    static func shouldActivateCloud(record: OnboardingRecord, onboardingNeeded: Bool) -> Bool {
+        !onboardingNeeded && record.path != .local
     }
 }
 
@@ -198,11 +237,11 @@ enum LocalSupport: Equatable {
     var limitation: String? {
         switch self {
         case .supported: return nil
-        case .needsAppleSilicon: return "Local models need a Mac with Apple silicon. ChatGPT works on this one."
+        case .needsAppleSilicon: return "Local models need a Mac with Apple silicon. A cloud account works on this one."
         case .needsMemory(let have):
-            return "Local models need \(Self.memoryGB) GB of memory. This Mac has \(have) GB, so ChatGPT is the way to chat here."
+            return "Local models need \(Self.memoryGB) GB of memory. This Mac has \(have) GB, so a cloud account is the way to chat here."
         case .needsSpace(let free):
-            return "Local models need \(Self.spaceGB) GB free. This Mac has \(free) GB. Free some space, or use ChatGPT."
+            return "Local models need \(Self.spaceGB) GB free. This Mac has \(free) GB. Free some space, or use a cloud account."
         }
     }
 }
@@ -229,53 +268,82 @@ enum ChatGPTState: Equatable {
 struct OnboardingScreen: Equatable {
     var support: LocalSupport
     var chatGPT: ChatGPTState
+    var antigravity: ChatGPTState = .unavailable
+    var cloudProvider: CloudProviderDefault = .codex
     var pick: ModelPath?
     var localInstalled = false
 
-    enum Primary: Equatable { case go, connect, cancel }
+    enum Primary: Equatable { case go, connect, install, cancel }
+
+    var anyCloudAvailable: Bool { chatGPT != .unavailable || antigravity != .unavailable }
+    var activeCloudState: ChatGPTState { cloudProvider == .antigravity ? antigravity : chatGPT }
+
+    func cloudAvailable(_ provider: CloudProviderDefault) -> Bool {
+        provider == .antigravity ? true : chatGPT != .unavailable
+    }
+
+    func cloudEnabled(_ provider: CloudProviderDefault) -> Bool {
+        cloudAvailable(provider) && chatGPT != .waiting && antigravity != .waiting
+    }
+
+    /// Picks the requested cloud provider when available, else whichever cloud provider is installed.
+    static func resolveCloud(_ preferred: CloudProviderDefault, chatGPT: ChatGPTState, antigravity: ChatGPTState) -> CloudProviderDefault {
+        if preferred == .antigravity { return .antigravity }
+        if preferred == .codex && chatGPT != .unavailable { return .codex }
+        if antigravity != .unavailable { return .antigravity }
+        return .codex
+    }
 
     /// what this Mac and this copy of the app allow
     func available(_ path: ModelPath) -> Bool {
         if path.wantsLocal && !support.canInstall { return false }
-        if path.wantsChatGPT && chatGPT == .unavailable { return false }
+        if path.wantsCloud && !anyCloudAvailable { return false }
         return true
     }
 
     /// what can be clicked now: nothing changes while a sign-in is open
-    func enabled(_ path: ModelPath) -> Bool { available(path) && chatGPT != .waiting }
+    func enabled(_ path: ModelPath) -> Bool { available(path) && chatGPT != .waiting && antigravity != .waiting }
 
     /// The choice that stands: the user's while this Mac allows it, else Both where it can be had (chat at once,
     /// private when the download ends), else whatever is left.
-    static func resolve(_ pick: ModelPath?, support: LocalSupport, chatGPT: ChatGPTState) -> ModelPath? {
-        let screen = OnboardingScreen(support: support, chatGPT: chatGPT, pick: nil)
+    static func resolve(_ pick: ModelPath?, support: LocalSupport, chatGPT: ChatGPTState, antigravity: ChatGPTState = .unavailable) -> ModelPath? {
+        let screen = OnboardingScreen(support: support, chatGPT: chatGPT, antigravity: antigravity, pick: nil)
         if let pick, screen.available(pick) { return pick }
         return [ModelPath.both, .chatGPT, .local].first(where: screen.available)
     }
 
     func line(for path: ModelPath) -> String {
+        let cloudName = cloudProvider.displayName
         switch path {
         case .local:
             return localInstalled ? "Runs on this Mac. Private, no account. Already installed."
                                   : "Runs on this Mac. Private, no account. A \(LocalSupport.downloadSize) download."
         case .chatGPT:
-            if case .signedIn(let name) = chatGPT { return name.map { "Connected as \($0)." } ?? "Connected." }
-            return "Uses your ChatGPT plan. Ready as soon as you sign in."
+            if case .signedIn(let name) = activeCloudState {
+                return name.map { "Connected to \(cloudName) as \($0)." } ?? "Connected to \(cloudName)."
+            }
+            return "Uses your \(cloudName) account. Ready as soon as you sign in."
         case .both:
-            return localInstalled ? "ChatGPT for the harder turns, local models for the rest."
-                                  : "ChatGPT now. Local joins when its download finishes."
+            return localInstalled ? "\(cloudName) for the harder turns, local models for the rest."
+                                  : "\(cloudName) now. Local joins when its download finishes."
         }
     }
 
     var primary: Primary {
-        if chatGPT == .waiting { return .cancel }
-        guard let pick, pick.wantsChatGPT, !chatGPT.signedIn else { return .go }
-        return .connect
+        if chatGPT == .waiting || antigravity == .waiting { return .cancel }
+        guard let pick else { return .go }
+        if pick.wantsCloud {
+            if cloudProvider == .antigravity && antigravity == .unavailable { return .install }
+            return activeCloudState.signedIn ? .go : .connect
+        }
+        return .go
     }
 
     var primaryTitle: String {
         switch primary {
         case .go: return "Continue"
-        case .connect: return "Connect ChatGPT"
+        case .connect: return "Connect \(cloudProvider.displayName)"
+        case .install: return "Install Antigravity CLI"
         case .cancel: return "Cancel"
         }
     }
@@ -288,30 +356,47 @@ struct OnboardingScreen: Equatable {
 
     /// The one line under the choices: the sign-in while it is open, what went wrong with it, or this Mac's limit.
     var message: Message? {
-        switch chatGPT {
-        case .waiting: return Message(text: "Finish signing in to ChatGPT in your browser, then come back here.", busy: true)
-        case .didNotFinish: return Message(text: "Sign-in didn’t finish. Try again.", problem: true)
-        case .unavailable:
-            let local = support.limitation.map { " " + $0 } ?? ""
-            return Message(text: "ChatGPT can’t connect from this copy of Violet Agent." + local)
-        default: break
+        if chatGPT == .waiting {
+            return Message(text: "Finish signing in to ChatGPT in your browser, then come back here.", busy: true)
+        }
+        if antigravity == .waiting {
+            return Message(text: "Finish signing in to Google Antigravity in your browser, then come back here.", busy: true)
+        }
+        if pick?.wantsCloud == true || !anyCloudAvailable {
+            switch activeCloudState {
+            case .didNotFinish: return Message(text: "Sign-in didn’t finish. Try again.", problem: true)
+            case .unavailable:
+                if cloudProvider == .antigravity && anyCloudAvailable {
+                    return Message(text: "Requires the Antigravity CLI (agy), separate from the desktop app. Install it, then come back here to connect.")
+                }
+                if !anyCloudAvailable {
+                    let local = support.limitation.map { " " + $0 } ?? ""
+                    return Message(text: "No cloud provider is available in this copy of Violet Agent." + local)
+                }
+            default: break
+            }
         }
         return support.limitation.map { Message(text: $0) }
     }
 
     /// A way into the app when the only path left needs something the user may not have now.
     var offersLater: Bool {
-        if chatGPT == .waiting || chatGPT.signedIn { return false }
+        if chatGPT == .waiting || antigravity == .waiting { return false }
+        if activeCloudState.signedIn { return false }
+        if primary == .install { return true }
         // Continue is already a way in
         guard primary == .connect else { return false }
-        return chatGPT == .didNotFinish || !support.canInstall
+        return activeCloudState == .didNotFinish || !support.canInstall
     }
 
     /// What "set up later" keeps: the choice, without starting a local model download nobody pressed Continue for.
     var laterPath: ModelPath? { pick == .both ? .chatGPT : pick }
 
-    /// the one button waits until it is known whether ChatGPT is already signed in (a moment at launch)
-    var primaryEnabled: Bool { !(primary == .connect && chatGPT == .unknown) }
+    /// the one button waits until it is known whether the chosen cloud provider is already signed in (a moment at launch)
+    var primaryEnabled: Bool {
+        guard primary == .connect else { return true }
+        return activeCloudState != .unknown
+    }
 }
 
 // MARK: the sidebar's word on the local models

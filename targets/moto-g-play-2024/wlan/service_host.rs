@@ -751,3 +751,69 @@ fn modem_fatal_ssr_tears_down_wifi_and_cellular_to_offline() {
     r.sync_cellular();
     hardware::with(|h| assert!(!h.cell_online));
 }
+
+#[test]
+fn daily_cellular_limit_stops_the_bearer_and_respects_manual_off() {
+    let _lock = SERIAL.lock().unwrap();
+    let mut r = radio(&[]);
+    hardware::with(|h| {
+        h.cell_qmi.enabled = 1;
+        h.cell_qmi.sim_state = 4;
+        h.cell_qmi.state = 5;
+        h.cell_online = true;
+        h.cell_default = true;
+    });
+    let budget = |day: u32, ceiling: u32| {
+        let mut m = Message::new(EXECUTE, CELLULAR, CELL_CMD_METER).with_arg(ceiling);
+        m.data[..4].copy_from_slice(&day.to_le_bytes());
+        m
+    };
+    // Exhaust each durable reservation before extending it. Only the final one can stop LTE.
+    for step in 1..=200 {
+        let m = budget(100, step * 500_000);
+        assert_eq!(r.dispatch(&m).op, OK);
+        for _ in 0..499 {
+            assert_eq!(meter::fg_admit_ip(750, 0), 1);
+            assert_eq!(meter::fg_admit_ip(250, 1), 1);
+        }
+        if step == 200 {
+            break;
+        }
+        assert_eq!(meter::fg_admit_ip(1000, 1), 1);
+        assert_eq!(meter::fg_admit_ip(1, 0), 0);
+        assert_eq!(r.dispatch(&m).data[0], 0);
+    }
+    let m = budget(100, 100_000_000);
+    // A packet larger than the balance is rejected whole.
+    let before = r.dispatch(&m);
+    assert_eq!(before.value + before.arg, 99_999_000);
+    assert_eq!(meter::fg_admit_ip(1001, 0), 0);
+    assert_eq!(meter::fg_admit_ip(1, 1), 0);
+    r.sync_cellular();
+    let paused = r.dispatch(&m);
+    assert_eq!(paused.value + paused.arg, 99_999_000);
+    assert_eq!(paused.data[0], 1);
+    hardware::with(|h| {
+        assert_eq!(h.cell_qmi.enabled, 0);
+        assert!(!h.cell_online)
+    });
+    let enable = Message::new(EXECUTE, CELLULAR, CELL_CMD_SET_ENABLED).with_arg(1);
+    r.dispatch(&enable);
+    hardware::with(|h| assert_eq!(h.cell_qmi.enabled, 0));
+    // An automatic stop resumes tomorrow. A manual stop stays off.
+    r.dispatch(&budget(101, 100_000_000));
+    r.sync_cellular();
+    hardware::with(|h| assert_eq!(h.cell_qmi.enabled, 1));
+    for _ in 0..100_000 {
+        assert_eq!(meter::fg_admit_ip(1000, 1), 1);
+    }
+    r.sync_cellular();
+    let exact = r.dispatch(&budget(101, 100_000_000));
+    assert_eq!(exact.value + exact.arg, 100_000_000);
+    assert_eq!(meter::fg_admit_ip(1, 0), 0);
+    hardware::with(|h| assert_eq!(h.cell_qmi.enabled, 0));
+    r.dispatch(&Message::new(EXECUTE, CELLULAR, CELL_CMD_SET_ENABLED).with_arg(0));
+    r.dispatch(&budget(102, 500_000));
+    r.sync_cellular();
+    hardware::with(|h| assert_eq!(h.cell_qmi.enabled, 0));
+}

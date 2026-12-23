@@ -9,7 +9,7 @@ use std::time::Duration;
 
 use crate::canvas::{Canvas, Color, Rect};
 use crate::colors;
-use crate::device::{self, Screen, H, W};
+use crate::device::{self, Screen, W};
 use crate::paper;
 use crate::text::Fonts;
 

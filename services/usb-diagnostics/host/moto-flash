@@ -19,6 +19,7 @@ import argparse
 import fcntl
 import json
 import os
+import shutil
 import struct
 import subprocess
 import time
@@ -30,6 +31,60 @@ START = time.monotonic()
 
 def log(message):
     print(f"[{time.monotonic() - START:6.1f}s] {message}", flush=True)
+
+
+TOOLS = {}  # adb and fastboot, found by preflight()
+
+
+def find_tool(name):
+    """`name` on PATH, or else in an Android SDK's platform-tools."""
+    found = shutil.which(name)
+    if found:
+        return found
+    sdks = [os.environ.get("ANDROID_HOME"), os.environ.get("ANDROID_SDK_ROOT"),
+            Path.home() / "Library/Android/sdk", Path.home() / "Android/Sdk"]
+    for sdk in sdks:
+        candidate = Path(sdk) / "platform-tools" / name if sdk else None
+        if candidate and candidate.is_file() and os.access(candidate, os.X_OK):
+            return str(candidate)
+    return None
+
+
+def preflight(args):
+    """Check everything the flash needs on this computer, report each, and stop
+    before anything is sent to the handset if one is missing. Returns the
+    storage-preserving image, or None with --wipe-storage or --fastboot-only."""
+    advice = []
+
+    def check(what, found, suggestion):
+        log(f"Searching for {what}... {'found ' + str(found) if found else 'NOT FOUND'}")
+        if not found:
+            advice.append(suggestion)
+        return found
+
+    for name in ("adb", "fastboot"):
+        TOOLS[name] = check(name, find_tool(name),
+                            f"{name}: install Android's platform-tools (brew install --cask android-platform-tools), "
+                            "or set ANDROID_HOME to the Android SDK that has platform-tools/")
+    if TOOLS["fastboot"]:
+        FASTBOOT[0] = TOOLS["fastboot"]  # the one found, which need not be on PATH
+    for name in ("moto-debug", "moto-package"):
+        check(f"build/{name}", BUILD / name if (BUILD / name).is_file() else None,
+              f"build/{name}: run `make build/{name}`")
+    sparse = None
+    if not args.fastboot_only:
+        image = check("the boot image", args.image if args.image.is_file() else None,
+                      f"{args.image}: run `make moto`, or name the image to flash")
+        if image and not args.wipe_storage:
+            sparse = keep_storage(args.image)
+            log(f"Preparing the image that keeps the saved data... {'done' if sparse else 'FAILED'}")
+            if sparse is None:
+                advice.append(f"{args.image} has no storage window where VioletOS's loader puts it: rebuild it with "
+                              "`make moto` (--wipe-storage flashes it as it is and erases the saved data)")
+    if advice:
+        raise SystemExit("Preflight failed; nothing was sent to the handset. To fix:\n"
+                         + "\n".join("  - " + line for line in advice))
+    return sparse
 
 
 def ok(*command, timeout=20):
@@ -56,7 +111,7 @@ FASTBOOT = ["fastboot", "-s", SERIAL] if SERIAL else ["fastboot"]
 
 
 def in_fastboot():
-    result = ok("fastboot", "devices", timeout=10)
+    result = ok(TOOLS["fastboot"], "devices", timeout=10)
     serials = [line.split()[0] for line in (result.stdout.splitlines() if result else []) if line.strip()]
     if SERIAL:
         return SERIAL in serials
@@ -68,14 +123,14 @@ def in_fastboot():
 
 def moto_serial():
     """The adb serial of a Moto G Pure in Android, ignoring any other attached phone."""
-    result = ok("adb", "devices", timeout=10)
+    result = ok(TOOLS["adb"], "devices", timeout=10)
     if not result:
         return None
     for line in result.stdout.splitlines():
         if not line.endswith("\tdevice"):
             continue
         serial = line.split("\t")[0]
-        product = ok("adb", "-s", serial, "shell", "getprop", "ro.product.device", timeout=10)
+        product = ok(TOOLS["adb"], "-s", serial, "shell", "getprop", "ro.product.device", timeout=10)
         if product and product.stdout.strip() == "ellis":
             return serial
     return None
@@ -88,7 +143,7 @@ def in_android():
 def adb_bootloader():
     serial = moto_serial()
     if serial:
-        ok("adb", "-s", serial, "reboot", "bootloader")
+        ok(TOOLS["adb"], "-s", serial, "reboot", "bootloader")
 
 
 def state():
@@ -112,7 +167,12 @@ def wait_for(wanted, seconds):
 
 
 def to_fastboot(fallback_reboots):
+    log("Searching for the handset over USB (up to 30 s)...")
     now = wait_for({"fastboot", "android", "violet"}, 30)
+    if now is None:
+        raise SystemExit("No handset answered in fastboot, in Android (adb) or in VioletOS (USB Diagnostics).\n"
+                         "Check the cable. In Android, USB debugging must be on and this computer allowed.")
+    log("Handset found in " + {"fastboot": "fastboot", "android": "Android", "violet": "VioletOS"}[now])
     if now == "violet":
         log("VioletOS answered; requesting fastboot over USB Diagnostics")
         request = ok(BUILD / "moto-package", "reboot-bootloader")
@@ -266,13 +326,7 @@ def main():
     except BlockingIOError:
         log("Another moto-flash is running on this computer; waiting for it")
         fcntl.flock(held, fcntl.LOCK_EX)
-    if not args.fastboot_only and not args.image.is_file():
-        raise SystemExit(f"{args.image} not found")
-    sparse = None
-    if not args.fastboot_only and not args.wipe_storage:
-        sparse = keep_storage(args.image)
-        if sparse is None:
-            raise SystemExit("Could not prepare a storage-preserving image. Flash stopped.")
+    sparse = preflight(args)
     to_fastboot(args.fallback_reboots)
     if args.fastboot_only:
         return

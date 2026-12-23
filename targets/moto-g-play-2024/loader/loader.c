@@ -26,7 +26,7 @@ typedef unsigned char u8;
 #define ROOT_PA    0xc0400000ul
 #endif
 #ifndef ROOT_BYTES
-#define ROOT_BYTES 0x00200000ul
+#define ROOT_BYTES 0x00300000ul
 #endif
 #ifndef ROOT_ENTRY
 #define ROOT_ENTRY 0x00100000ul

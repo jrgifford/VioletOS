@@ -63,6 +63,11 @@ use crate::block::extent::{self, Place};
 use crate::block::Disk;
 use crate::blockdev::BlockDev;
 
+#[path = "credential/mod.rs"]
+pub mod credential;
+#[path = "credential_store.rs"]
+mod credential_store;
+
 #[path = "records.rs"]
 mod records;
 pub use records::{record, parse, RECORD, ROOT_SECTOR};
@@ -210,6 +215,7 @@ pub struct Mount {
     preserve_plain_volume: bool,
     /// The volume key, once the volume is open.
     key: Option<VolumeKey>,
+    credential: credential_store::StorageVault,
     throttle: Throttle,
 }
 
@@ -263,6 +269,9 @@ pub enum Caller {
 }
 
 pub fn may(who: Caller, r: &proto::Req, data: usize) -> bool {
+    use credential::wire::*;
+    if matches!(r.op, VAULT_WRAP | VAULT_UNWRAP | VAULT_EPOCH | VAULT_REWRAP | VAULT_VALIDATE) { return who == Caller::Runtime; }
+    if r.op == VAULT_LOCK { return who == Caller::Display; }
     let key = matches!(r.op, proto::UNLOCK | proto::SETPIN | proto::USB_ACCESS);
     let apps = r.op == proto::APPS_SEAL || r.op == proto::APPS_CHECK || r.op == proto::DISK_INFO;
     match who {
@@ -286,9 +295,10 @@ impl Mount {
         Self::with_plain_volume_policy(cfg!(preserve_plain_volume))
     }
     pub const fn with_plain_volume_policy(preserve_plain_volume: bool) -> Self {
-        Mount { vfs: vfs::Vfs::new(), lent: core::ptr::null_mut(), place: None, root: Root::Missing, preserve_plain_volume, key: None, throttle: Throttle::new() }
+        Mount { vfs: vfs::Vfs::new(), lent: core::ptr::null_mut(), place: None, root: Root::Missing, preserve_plain_volume, key: None, credential: credential_store::StorageVault::new(), throttle: Throttle::new() }
     }
     pub fn set_root(&mut self, root: Root) {
+        self.credential.detach();
         self.root = root;
     }
     /// Why /data is not served, for Storage's diagnostic: empty while it is,
@@ -357,6 +367,15 @@ impl Mount {
         if !may(who, &r, b - a) {
             return false;
         }
+        if matches!(r.op, credential::wire::VAULT_WRAP | credential::wire::VAULT_UNWRAP | credential::wire::VAULT_LOCK | credential::wire::VAULT_EPOCH | credential::wire::VAULT_REWRAP | credential::wire::VAULT_VALIDATE) {
+            let badge = match who {
+                Caller::Runtime => credential_store::Badge::Runtime,
+                Caller::Display => credential_store::Badge::Display,
+                Caller::Fingerprint => credential_store::Badge::Fingerprint,
+            };
+            let key = if self.vfs.credential_ready() { self.key.as_ref() } else { None };
+            return credential_store::serve(win, len, self.vfs.epoch, badge, key, &mut self.credential);
+        }
         if who == Caller::Fingerprint {
             let path = &win[parts[0].0..parts[0].1];
             let path2 = &win[parts[1].0..parts[1].1];
@@ -409,6 +428,18 @@ impl Mount {
             crypt::wipe(&mut data);
             a
         };
+        // A fresh Display-originated successful unlock independently opens
+        // credential access. Runtime's boot UNLOCK can never do so.
+        if who == Caller::Display && r.op == proto::UNLOCK {
+            let exact = parts[..3].iter().all(|(start,end)| start==end)
+                && ((b - parts[3].0 == proto::ENTROPY && !a.info.pin_set)
+                    || b - parts[3].0 == proto::ENTROPY + 32);
+            if exact && a.info.state == proto::OPEN {
+                let _ = self.credential.display_verified_unlock(credential_store::Badge::Display, self.key.as_ref());
+            } else {
+                let _ = self.credential.display_lock(credential_store::Badge::Display);
+            }
+        }
         // The request's secrets are gone from the window too.
         win[..len].fill(0);
         a.info.encode(&mut win[proto::REPLY..proto::REPLY + proto::KEYINFO]);

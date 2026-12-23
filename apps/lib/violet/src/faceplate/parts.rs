@@ -1863,20 +1863,6 @@ mod tests {
         wear(settings_from(&[]));
     }
 
-    /// The mean of each channel over a part of a canvas.
-    fn mean(cv: &Canvas, r: Rect) -> [f32; 3] {
-        let mut sum = [0.0f32; 3];
-        for y in r.y0..r.y1 {
-            for x in r.x0..r.x1 {
-                let c = cv.get(x, y);
-                for (i, at) in [16, 8, 0].iter().enumerate() {
-                    sum[i] += ((c >> at) & 0xff) as f32;
-                }
-            }
-        }
-        sum.map(|s| s / (r.width() * r.height()) as f32)
-    }
-
     #[test]
     fn the_grain_is_one_stitched_tile_of_grey_noise_lying_about_the_middle() {
         let (n, tile) = grain_tile();

@@ -45,6 +45,9 @@
 use super::{request, sys, Files};
 use crate::log;
 use crate::protocol::*;
+#[cfg(any(fogona_board, test))]
+#[path="cell_meter.rs"]
+mod cell_meter;
 use alloc::collections::VecDeque;
 use alloc::format;
 use alloc::string::String;
@@ -136,6 +139,8 @@ const CELLULAR_FALLBACK_NS: u64 = 8_000_000_000;
 #[cfg(any(test, not(target_arch = "arm")))]
 #[derive(Clone, Copy, PartialEq)]
 enum CellStep {
+    #[cfg(any(fogona_board, test))]
+    Meter,
     Page0,
     Page1,
     Page2,
@@ -145,6 +150,8 @@ enum CellStep {
 
 #[cfg(any(test, not(target_arch = "arm")))]
 struct Cellular {
+    #[cfg(any(fogona_board, test))]
+    meter: cell_meter::Meter,
     available: bool,
     bg_enabled: bool,
     enabled: bool,
@@ -191,6 +198,8 @@ impl Default for Cellular {
     fn default() -> Self {
         Self {
             available: false,
+            #[cfg(any(fogona_board, test))]
+            meter: Default::default(),
             bg_enabled: false,
             enabled: false,
             probe_only: false,
@@ -1105,6 +1114,8 @@ impl Wifi {
                             }
                         }
                     }
+                    #[cfg(any(fogona_board, test))]
+                    CellStep::Meter => self.meter_reply(&p),
                     CellStep::Page1 => self.apply_cell_page1(&p),
                     CellStep::Page2 => self.apply_cell_page2(&p),
                     CellStep::SetEnable | CellStep::SetApn => {}

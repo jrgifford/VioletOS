@@ -78,9 +78,12 @@ class ScanMacosBundleTests(unittest.TestCase):
                 continue
             got = mbu.inspect_macho(cand)
             self.assertIsNotNone(got, f"Expected Mach-O parse for {cand}")
-            archs = subprocess.check_output(["lipo", "-archs", str(cand)], text=True).split()
+            # macOS's own lipo and otool: another toolchain's earlier on PATH (an older cctools
+            # otool lists every architecture of a universal file, not the host's) is not the reference.
+            lipo, otool = (f"/usr/bin/{tool}" if Path(f"/usr/bin/{tool}").is_file() else tool for tool in ("lipo", "otool"))
+            archs = subprocess.check_output([lipo, "-archs", str(cand)], text=True).split()
             self.assertEqual(got["archs"], archs)
-            otool_l = subprocess.check_output(["otool", "-L", str(cand)], text=True).splitlines()[1:]
+            otool_l = subprocess.check_output([otool, "-L", str(cand)], text=True).splitlines()[1:]
             libs = [line.strip().split(" (")[0] for line in otool_l if line.strip()]
             self.assertEqual(got["libs"], libs)
 

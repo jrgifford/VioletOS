@@ -54,12 +54,15 @@ impl Boot {
     }
     /// UNLOCK, as the runtime sends it (writeback.rs `key_call`).
     fn unlock(&mut self, secret: Option<&[u8; 32]>) -> KeyInfo {
+        self.unlock_as(secret,mount::Caller::Display)
+    }
+    fn unlock_as(&mut self, secret: Option<&[u8;32]>, who:mount::Caller)->KeyInfo {
         let seed = ENTROPY_SEED.with(|s| s.get());
         let mut data: Vec<u8> = (0..ENTROPY).map(|i| (i as u8).wrapping_mul(29).wrapping_add(seed)).collect();
         data.extend_from_slice(secret.map_or(&[][..], |s| &s[..]));
         let r = Req { op: UNLOCK, ..Req::default() };
         let n = encode(&mut self.win, &r, b"", b"", b"", &data).unwrap();
-        self.m.serve(&mut self.d, &mut self.win, n, 0, mount::Caller::Display);
+        assert!(self.m.serve(&mut self.d, &mut self.win, n, 0, who));
         let a = answer(&self.win);
         KeyInfo::decode(a.value, &self.win[REPLY..REPLY + a.len])
     }
@@ -679,4 +682,68 @@ fn fogona_chooses_the_disk_key_and_only_accepts_an_authenticated_legacy_key() {
     let (_,why) = Boot::start(&dev,None,fogona());
     assert_eq!(why,"DATA ROOT LOST");
     assert!(dev.image() == original);
+}
+
+#[test]
+fn live_mount_credential_wire_checks_badges_and_reboot() {
+    use mount::credential::{Origin,binding::Binding,wire::*};
+    use mount::Caller;
+    fn call(b:&mut Boot,op:u32,epoch:u32,who:Caller,binding:Option<&Binding>,value:&[u8])->Option<Result<Vec<u8>,i32>> {
+        let n=match binding {Some(binding)=>encode_request(&mut b.win,epoch,op,binding,value).unwrap(),None=>encode_empty(&mut b.win,op).unwrap()};
+        if !b.m.serve(&mut b.d,&mut b.win,n,0,who){return None;}
+        let a=answer(&b.win);
+        Some(if a.status!=0{Err(a.status)}else{Ok(b.win[REPLY..REPLY+a.len].to_vec())})
+    }
+    let dev=TestDisk::from_image(vec![0;QEMU*512]);
+    let (mut b,why)=Boot::new(&dev,None);
+    assert_eq!(why,"");
+    let binding=Binding::from_runtime("vaultproof",&[0x42;32],Origin::Installed,"fixture").unwrap();
+    let other_owner=Binding::from_runtime("vaultother",&[0x42;32],Origin::Installed,"fixture").unwrap();
+    let other_digest=Binding::from_runtime("vaultproof",&[0x43;32],Origin::Installed,"fixture").unwrap();
+    let other_slot=Binding::from_runtime("vaultproof",&[0x42;32],Origin::Installed,"other").unwrap();
+    let key=[0x53;32];
+    let epoch=b.epoch;
+    assert_ne!(epoch,0);
+    assert_eq!(call(&mut b,VAULT_EPOCH,0,Caller::Runtime,None,&[]),Some(Ok(vec![])));
+    let sealed=call(&mut b,VAULT_WRAP,epoch,Caller::Runtime,Some(&binding),&key).unwrap().unwrap();
+    assert_eq!(sealed.len(),165);
+    assert!(!b.win.windows(key.len()).any(|w|w==key));
+    assert_eq!(call(&mut b,VAULT_UNWRAP,epoch,Caller::Runtime,Some(&binding),&sealed),Some(Ok(key.to_vec())));
+    let mut request = binding.digest().to_vec();
+    request.extend_from_slice(&sealed);
+    let replacement = call(&mut b, VAULT_REWRAP, epoch, Caller::Runtime, Some(&other_digest), &request).unwrap().unwrap();
+    assert_ne!(replacement, sealed);
+    assert!(!b.win.windows(key.len()).any(|w| w == key));
+    assert_eq!(call(&mut b, VAULT_REWRAP, epoch, Caller::Runtime, Some(&other_digest), &request), Some(Ok(replacement.clone())));
+    assert_eq!(call(&mut b, VAULT_VALIDATE, epoch, Caller::Runtime, Some(&other_digest), &replacement), Some(Ok(vec![])));
+    assert!(!b.win.windows(key.len()).any(|w| w == key));
+    assert_eq!(call(&mut b, VAULT_UNWRAP, epoch, Caller::Runtime, Some(&other_digest), &replacement), Some(Ok(key.to_vec())));
+    assert_eq!(call(&mut b, VAULT_UNWRAP, epoch, Caller::Runtime, Some(&binding), &replacement), Some(Err(-13)));
+    assert_eq!(call(&mut b, VAULT_REWRAP, epoch, Caller::Runtime, Some(&other_owner), &request), Some(Err(-22)));
+    assert_eq!(call(&mut b, VAULT_REWRAP, epoch, Caller::Display, Some(&other_digest), &request), None);
+    assert_eq!(call(&mut b, VAULT_REWRAP, epoch, Caller::Fingerprint, Some(&other_digest), &request), None);
+    for different in [&other_owner,&other_digest,&other_slot] {
+        assert_eq!(call(&mut b,VAULT_UNWRAP,epoch,Caller::Runtime,Some(different),&sealed),Some(Err(-13)));
+    }
+    assert_eq!(call(&mut b,VAULT_UNWRAP,epoch.wrapping_add(1),Caller::Runtime,Some(&binding),&sealed),Some(Err(-13)));
+    assert_eq!(call(&mut b,VAULT_UNWRAP,epoch,Caller::Display,Some(&binding),&sealed),None);
+    assert_eq!(call(&mut b,VAULT_UNWRAP,epoch,Caller::Fingerprint,Some(&binding),&sealed),None);
+    assert_eq!(call(&mut b,VAULT_LOCK,0,Caller::Runtime,None,&[]),None);
+    assert_eq!(call(&mut b,VAULT_LOCK,0,Caller::Display,None,&[]),Some(Ok(vec![])));
+    assert_eq!(call(&mut b,VAULT_EPOCH,0,Caller::Runtime,None,&[]),Some(Err(-13)));
+    assert_eq!(call(&mut b, VAULT_REWRAP, epoch, Caller::Runtime, Some(&other_digest), &request), Some(Err(-13)));
+    assert_eq!(b.unlock_as(None,Caller::Runtime).state,crate::vfsproto::OPEN);
+    assert_eq!(call(&mut b,VAULT_UNWRAP,epoch,Caller::Runtime,Some(&binding),&sealed),Some(Err(-13)));
+    assert_eq!(b.unlock(None).state,crate::vfsproto::OPEN);
+    assert_eq!(call(&mut b,VAULT_UNWRAP,epoch,Caller::Runtime,Some(&binding),&sealed),Some(Ok(key.to_vec())));
+    let mut damaged=sealed.clone();damaged[8]=if damaged[8]==b'a'{b'b'}else{b'a'};
+    assert_eq!(call(&mut b,VAULT_UNWRAP,epoch,Caller::Runtime,Some(&binding),&damaged),Some(Err(-13)));
+    b.put("vaultproof.vlt",&sealed);
+    drop(b);
+    let (mut b,why)=Boot::new(&dev,None);
+    assert_eq!(why,"");
+    let epoch=b.epoch;
+    let saved=b.read("vaultproof.vlt").unwrap();
+    assert_eq!(saved,sealed);
+    assert_eq!(call(&mut b,VAULT_UNWRAP,epoch,Caller::Runtime,Some(&binding),&saved),Some(Ok(key.to_vec())));
 }

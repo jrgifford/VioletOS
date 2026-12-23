@@ -14,6 +14,7 @@ Default output: build/sel4/fogona/boot.img. The handset trials used a temporary
 """
 import argparse
 import fcntl
+import gzip
 import hashlib
 import importlib.util
 import os
@@ -34,7 +35,7 @@ import violet_toolchain as tc
 from fogona_firmware import firmware_cache, require_touch, touch_path, verify_touch
 ARCH = "aarch64"
 ROOT_PA = 0xc0400000
-ROOT_BYTES = 0x200000
+ROOT_BYTES = 0x300000
 FOGONA_BOOT_PARTITION_BYTES = 96 * 1024 * 1024
 FOGONA_BOOT_MANIFEST_RESERVE = 4096
 FOGONA_BOOT_V4_MAX_BYTES = FOGONA_BOOT_PARTITION_BYTES - FOGONA_BOOT_MANIFEST_RESERVE
@@ -256,6 +257,14 @@ def abl_fdt_pa(ramdisk_bytes_len):
     )
 
 
+def meter_matches_initfs(path, enabled):
+    """Never reuse a dashboard without its packet gate, or a gate without its controller."""
+    data = path.read_bytes()
+    if data.startswith(b"VGZ1"):
+        data = gzip.decompress(data[8:])
+    return (b"etc/cell-meter\0" in data) == enabled
+
+
 def resolve_initfs_layout(requested, embedded_end_pa):
     """Resolve `initfs_layout` ('auto'|'image'|'ramdisk') given embedded loader end PA."""
     if requested not in ("auto", "image", "ramdisk"):
@@ -365,6 +374,10 @@ def usb_test_defines(environ):
 
 def build(out, timeout_sec=0, skip_initfs=False, wlan_firmware=None, audio_firmware=None, speaker_acdb=None, speaker_profile=None, audio_bench=False, cores=8, fp_probe=False, fp_service=False, fp_radio_raw=None, gpu_firmware=None, gpu_zap_dir=None, ipa_firmware=None, firmware_source="ufs", allow_any_signed_modem=True, initfs_layout="auto"):
     usb_test = usb_test_defines(os.environ)
+    usb_host = os.environ.get("VIOLET_FOGONA_USB_HOST") == "1"
+    if usb_host:
+        if os.environ.get("VIOLET_RELEASE") != "0" or timeout_sec <= 0 or usb_test:
+            raise SystemExit("USB host requires a timed developer trial without USB test prompts")
     touch_fw_path = touch_path()
     touch_bytes = require_touch(touch_fw_path)
     if firmware_source not in ("ufs", "embed"):
@@ -415,6 +428,7 @@ def build(out, timeout_sec=0, skip_initfs=False, wlan_firmware=None, audio_firmw
         "-DVIOLET_FOGONA",
         f"-DVIOLET_FOGONA_TIMEOUT_SEC={timeout_sec}",
         *usb_test,
+        *(["-DFOGONA_USB_HOST"] if usb_host else []),
     ]
 
     def run(cmd, **kwargs):
@@ -451,6 +465,7 @@ def build(out, timeout_sec=0, skip_initfs=False, wlan_firmware=None, audio_firmw
         fp_objects.append(fp_smc_obj)
     if gpu_firmware is not None:
         defines.append("-DFOGONA_GPU")
+    meter_enabled = bool(os.environ.get("VIOLET_METER_DIR"))
     if wlan_firmware is not None:
         defines.append("-DFOGONA_WLAN_LOADER")
         sys.path.insert(0, str(REPO / "targets/moto-g-pure"))
@@ -459,7 +474,8 @@ def build(out, timeout_sec=0, skip_initfs=False, wlan_firmware=None, audio_firmw
         for source in ["modem_smem.c", "firmware_services.c", "radio_platform.c", "qmi_cellular.c", "qmap.c", "ipa_gsi.c"] + (["audio_transport.c", "../ssc_wire.c", "../fastrpc_vfs.c"] if daily_audio else []):
             src_path = HERE / source[3:] if source.startswith("../") else wlan / source
             obj = out / (src_path.name + ".o")
-            run(common + (["-DFOGONA_DAILY_AUDIO"] if daily_audio else []) + ["-DFOGONA_RADIO", "-DFOGONA_JOIN", "-DFOGONA_WPA",
+            run(common + (["-DFOGONA_METER"] if meter_enabled else [])
+                + (["-DFOGONA_DAILY_AUDIO"] if daily_audio else []) + ["-DFOGONA_RADIO", "-DFOGONA_JOIN", "-DFOGONA_WPA",
                           "-I", bearssl / "inc", "-I", REPO / "services/radio/freestanding",
                           "-I", wlan, "-I", HERE, "-c", src_path, "-o", obj])
             radio_objects.append(obj)
@@ -516,6 +532,8 @@ def build(out, timeout_sec=0, skip_initfs=False, wlan_firmware=None, audio_firmw
         "-c", REPO / "system/package-manager/verify_crypto.c", "-o", "verify-crypto.o",
     ])
     rust = stack.rust_flags(rustc, {"arch": ARCH, "cpu": "cortex-a53"})
+    if usb_host:
+        run(rust + ["--crate-type=lib", "--emit=obj", HERE / "usb_host.rs", "-o", "usb_host.o"])
     run(rust + ["--crate-type=lib", "--emit=obj", REPO / "system/package-manager/verify.rs", "-o", "package-verify.o"])
     run(rust + ["--crate-type=staticlib", "--cfg", "package_volume", REPO / "system/package-manager/volume.rs", "-o", "volume.a"])
     run(common + [f"-DROOT_BYTES={ROOT_BYTES:#x}", "-c", loader_dir / "root64.S", "-o", "supervisor-entry.o"])
@@ -531,7 +549,7 @@ def build(out, timeout_sec=0, skip_initfs=False, wlan_firmware=None, audio_firmw
     )
     run([
         ld, "--gc-sections", "-z", "max-page-size=4096", "-T", "root.ld",
-        "supervisor-entry.o", "supervisor.o", "strings.o", "volume.a",
+        "supervisor-entry.o", "supervisor.o", "strings.o", *(["usb_host.o"] if usb_host else []), "volume.a",
         "catalog.o", "package-verify.o", "verify-crypto.o", build_crypto(REPO, out, common)[1],
         "-o", "root.elf",
     ])
@@ -545,7 +563,7 @@ def build(out, timeout_sec=0, skip_initfs=False, wlan_firmware=None, audio_firmw
 
     # 3. Build /apps initfs.cpio (reuse existing if --skip-initfs and present).
     initfs_path = out / "initfs.cpio"
-    if not (skip_initfs and initfs_path.exists()):
+    if not (skip_initfs and initfs_path.exists() and meter_matches_initfs(initfs_path, meter_enabled)):
         # (9 Dec) the handset's image has a hard edge, ABL's FDT (0x44bdf000): its apps are built as a
         # release is (fat LTO, one codegen unit), never the quicker development codegen of
         # tools/build_initfs.py `_cargo_dev_profile_env` (thin LTO, 4 units: +520 KiB of apps, past the FDT)

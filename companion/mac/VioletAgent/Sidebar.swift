@@ -354,7 +354,8 @@ struct AgentShell<PhonePage: View>: View {
                 // on Violet phone the phone is the page itself, so the panel slides away; back on Agent it slides in
                 ZStack {
                     if panelShown {
-                        PhonePanel(emulator: Emulator.shared, close: hidePhone, pair: { tab = .phone })
+                        PhonePanel(emulator: Emulator.shared, close: hidePhone, pair: { tab = .phone },
+                                   compact: { router.hideChat() })
                             .id(stamp)
                             .transition(.move(edge: .trailing).combined(with: .opacity))
                     }
@@ -453,6 +454,9 @@ struct AgentShell<PhonePage: View>: View {
                          theme: $theme, texture: $texture, stamp: stamp, updater: updater,
                          cloudConnected: state.chatGPT == true, connectCloud: actions.connectCloud ?? actions.signIn,
                          signOutCloud: actions.signOut,
+                         antigravityConnected: !host.isLocalOnlyMode && (state.antigravity == true || host.antigravitySignIn == .signedIn),
+                         connectAntigravity: actions.connectAntigravity ?? { host.signInToAntigravity() },
+                         signOutAntigravity: actions.signOutAntigravity ?? { host.signOutOfAntigravity() },
                          openUpdate: updater.beginInstallFromSidebar)
         case .builder(let id):
             let catalog = coexistingApps
@@ -1000,7 +1004,11 @@ private struct SettingsPage: View {
     let connectCloud: (() -> Void)?
     /// signs this Mac out of ChatGPT, when it can be done from here
     var signOutCloud: (() -> Void)? = nil
+    var antigravityConnected: Bool = false
+    var connectAntigravity: (() -> Void)? = nil
+    var signOutAntigravity: (() -> Void)? = nil
     let openUpdate: () -> Void
+    @ObservedObject private var host = AppDelegate.shared
 
     private enum Section: String, CaseIterable {
         case look = "Look"
@@ -1081,10 +1089,36 @@ private struct SettingsPage: View {
     }
 
     private var cloudModels: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            ModelsSectionHeading("ChatGPT account")
+        let effective = host.effectiveCloudProvider
+        let bothConnected = cloudConnected && antigravityConnected
+        let agyProblem = host.antigravitySignInProblem
+        let agySubtitle = agyProblem
+            ?? (host.antigravityInstalled
+                ? "Gemini and partner models for chat, voice, and app builds"
+                : "Requires the Antigravity CLI (agy), separate from the desktop app")
+        return VStack(alignment: .leading, spacing: 8) {
+            ModelsSectionHeading("Cloud accounts")
                 .frame(minHeight: 22)
-            ModelsAccountRow(connected: cloudConnected, connect: connectCloud, signOut: signOutCloud)
+            ModelsAccountRow(
+                connected: cloudConnected,
+                isDefault: cloudConnected && effective == .codex,
+                makeDefault: bothConnected ? { host.setDefaultCloudProvider(.codex) } : nil,
+                connect: connectCloud,
+                signOut: signOutCloud
+            )
+            ModelsAccountRow(
+                title: "Google Antigravity",
+                subtitle: agySubtitle,
+                subtitleIsProblem: agyProblem != nil,
+                connected: antigravityConnected,
+                isDefault: antigravityConnected && effective == .antigravity,
+                makeDefault: bothConnected ? { host.setDefaultCloudProvider(.antigravity) } : nil,
+                connect: host.antigravityInstalled ? connectAntigravity : nil,
+                installTitle: "Install CLI",
+                installHint: "Opens the Antigravity CLI (agy) installation instructions in your browser",
+                install: host.antigravityInstalled ? nil : { host.installAntigravity() },
+                signOut: signOutAntigravity
+            )
         }
     }
 

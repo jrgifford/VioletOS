@@ -9,7 +9,7 @@ enum ChatSendDecision: Equatable {
 }
 
 enum ChatSendRouter {
-    static let defaultBlockedReason = "No chat provider is ready yet. Sign in to ChatGPT or finish setting up local models in Settings → Models."
+    static let defaultBlockedReason = "No chat provider is ready yet. Connect a cloud account or finish setting up local models in Settings → Models."
 
     /// Decide what pressing Send or Return should do.
     /// Never silently drops a non-empty draft: either routes it for sending or returns `.blocked`
@@ -58,18 +58,18 @@ enum ChatSendRouter {
     /// only `.ready` and `.stopped` (sending restarts it) allow sending; `.signIn`, `.off`, `.starting`, `.failed`, and `.unavailable`
     /// block sending with an actionable hint so the composer preserves the user's draft and never
     /// appends an orphaned user bubble.
-    static func macReadiness(for status: MacProviderStatus) -> (canCompose: Bool, hint: String) {
+    static func macReadiness(for status: MacProviderStatus, providerName: String = "ChatGPT") -> (canCompose: Bool, hint: String) {
         switch status {
         case .ready, .stopped:
             return (true, "")
         case .signIn:
-            return (false, "Sign in to ChatGPT to send messages here.")
+            return (false, "Sign in to \(providerName) to send messages here.")
         case .failed(let why):
             return (false, why)
         case .unavailable:
-            return (false, "ChatGPT is unavailable on this Mac. Set up local models in Settings → Models.")
+            return (false, "\(providerName) is unavailable on this Mac. Set up local models in Settings → Models.")
         case .off, .starting:
-            return (false, "Connecting to ChatGPT…")
+            return (false, "Connecting to \(providerName)…")
         }
     }
 }
@@ -479,7 +479,7 @@ enum HandsetModelPickerPolicy {
             return "Invalid model request. Try again."
         }
         guard !revision.isEmpty, revision == currentRevision else { return "Models changed. Pick again." }
-        guard ["local", "bro", "codex"].contains(id), let option = options.first(where: { $0.id == id }) else {
+        guard ["local", "bro", "codex", "antigravity"].contains(id), let option = options.first(where: { $0.id == id }) else {
             return "That model is unavailable in this Mac profile."
         }
         guard option.available else { return option.reason.isEmpty ? "Set up this model on your Mac first." : option.reason }

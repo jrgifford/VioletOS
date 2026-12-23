@@ -123,6 +123,39 @@ fn now_ms() -> u64 {
 }
 
 impl App {
+    fn new(studio: bool, city: usize) -> Self {
+        Self {
+            host: ble::Host::new("VioletOS"),
+            me: None,
+            nickname: String::new(),
+            peers: HashMap::new(),
+            lines: Vec::new(),
+            seen: VecDeque::new(),
+            assembler: proto::Assembler::default(),
+            offset: 0,
+            clock_known: false,
+            down: false,
+            typing: false,
+            text: String::new(),
+            keyboard: Keyboard::default(),
+            pressed: None,
+            last_announce: Instant::now(),
+            entropy: Vec::new(),
+            status: String::new(),
+            nearby: Vec::new(),
+            studio,
+            keys: keyboard::SystemKeyboard::with_action("send"),
+            keys_shown: false,
+            flow: fp::scroll::Scroller::new(1.0, 0.0),
+            pinned: true,
+            finger: None,
+            send_down: false,
+            laid: studio::Laid::default(),
+            laid_for: None,
+            city,
+        }
+    }
+
     fn clock(&self) -> u64 {
         (now_ms() as i64 + self.offset) as u64
     }
@@ -349,6 +382,12 @@ impl App {
 
     /// A Bluetooth keyboard: characters into the message, Backspace, and Enter sends.
     fn hardware(&mut self, e: &violet::Event) -> bool {
+        if self.studio && self.typing {
+            if let Some(key) = violet::keyboard::from_event(e) {
+                return self.apply(vec![key]);
+            }
+            return false;
+        }
         use violet::device::{KEY_BACKSPACE, KEY_ENTER, TEXT};
         match (e.kind, e.code) {
             (TEXT, _) => {
@@ -464,6 +503,7 @@ impl App {
         let mut any = false;
         for k in keys {
             any = true;
+            if self.keys.emoji_search_input(k) { continue; }
             if k == violet::keyboard::Key::Go {
                 if self.can_send() {
                     fp::feel::haptic("press");
@@ -836,36 +876,7 @@ fn main() {
         });
     }
 
-    let mut app = App {
-        host: ble::Host::new("VioletOS"),
-        me: None,
-        nickname: String::new(),
-        peers: HashMap::new(),
-        lines: Vec::new(),
-        seen: VecDeque::new(),
-        assembler: proto::Assembler::default(),
-        offset: 0,
-        clock_known: false,
-        down: false,
-        typing: false,
-        text: String::new(),
-        keyboard: Keyboard::default(),
-        pressed: None,
-        last_announce: Instant::now(),
-        entropy: Vec::new(),
-        status: String::new(),
-        nearby: Vec::new(),
-        studio: fp::studio::on(),
-        keys: keyboard::SystemKeyboard::with_action("send"),
-        keys_shown: false,
-        flow: fp::scroll::Scroller::new(1.0, 0.0),
-        pinned: true,
-        finger: None,
-        send_down: false,
-        laid: studio::Laid::default(),
-        laid_for: None,
-        city: violet::sys("get time.city").trim().parse().unwrap_or(0),
-    };
+    let mut app = App::new(fp::studio::on(), violet::sys("get time.city").trim().parse().unwrap_or(0));
     println!("bitchat: starting");
     if let Some(text) = &fixed {
         fixture(&mut app, text);
@@ -913,6 +924,10 @@ fn main() {
         while let Some(input) = next {
             match input {
                 Input::Touch(e) if e.kind == violet::device::TEXT || e.kind == violet::device::KEY_DOWN => dirty |= app.hardware(&e),
+                Input::Touch(e) if e.kind == violet::device::LIFECYCLE && e.value == violet::device::FOCUS_LOST => {
+                    app.keys.cancel_emoji_touch();
+                    app.finger = None;
+                }
                 Input::Touch(e) if app.studio => dirty |= app.touch_studio(&e),
                 Input::Touch(e) => dirty |= app.touch_classic(e.kind, e.x, e.y),
                 Input::Focus => {
@@ -967,5 +982,37 @@ fn main() {
             app.service();
         }
         dirty |= app.peers.len() != peers;
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use violet::device::{KEY_BACKSPACE, KEY_DOWN, KEY_ENTER, TEXT};
+    use violet::keyboard::{Key as SystemKey, Page};
+
+    #[test]
+    fn hardware_emoji_search_cannot_edit_or_send_the_draft() {
+        let mut app = App::new(true, 0);
+        app.host.ready = true;
+        app.me = Some(proto::Identity::new(&[1; 32], &[2; 32]));
+        app.typing = true;
+        app.text = "Draft❤️".into();
+        app.keys.press(SystemKey::Page(Page::Emoji), &mut app.text, MAX_TEXT);
+        let (x, y) = (fp::px(24.0), violet::keyboard::TOP + fp::px(24.0));
+        app.keys.touch(TOUCH_DOWN, x, y, &app.text);
+        app.keys.touch(TOUCH_UP, x, y, &app.text);
+
+        let event = |kind, code, value| violet::Event { t_us: 0, kind, code, x: 0, y: 0, value };
+        for ch in "heart".chars() {
+            assert!(app.hardware(&event(TEXT, 0, ch as i32)));
+        }
+        assert!(app.hardware(&event(KEY_DOWN, KEY_BACKSPACE, 0)));
+        assert!(app.hardware(&event(KEY_DOWN, KEY_ENTER, 0)));
+        assert_eq!(app.text, "Draft❤️");
+        assert!(app.lines.is_empty());
+
+        assert!(app.hardware(&event(KEY_DOWN, KEY_BACKSPACE, 0)));
+        assert_eq!(app.text, "Draft");
     }
 }

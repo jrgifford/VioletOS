@@ -291,3 +291,22 @@ fn installing_apps_uses_the_manifest_and_normal_system_consent() {
     w.answer_prompt(false);
     assert_eq!(w.app(store).sys("consent install-apps"), "deny");
 }
+
+#[test]
+fn usb_serial_permission_is_per_app_and_distinct_from_screen_capture() {
+    use crate::open::{policy::{device_cap, Cap}, sysui};
+    assert_eq!(device_cap("/dev/violet/usb-serial"), Ok(Some(Cap::UsbSerial)));
+    let word = sysui::Cap(Cap::UsbSerial.bit() as u32).display_word();
+    assert!(!sysui::is_screen_share_cap(word));
+    assert_eq!(sysui::cap_words(word), Some("read and write the serial port"));
+    let mut w = phone();
+    for (name, allow) in [("terminal", true), ("scope", false)] {
+        w.install(name, "caps: usb-serial\n");
+        let app = w.open_app(name);
+        assert_eq!(w.app(app).sys("consent usb-serial"), "pending");
+        w.settle();
+        w.answer_prompt(allow);
+        assert_eq!(w.app(app).holds(Cap::UsbSerial), allow);
+        assert!(!w.app(app).holds(Cap::Camera));
+    }
+}

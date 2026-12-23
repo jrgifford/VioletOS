@@ -887,6 +887,7 @@ impl Icons {
     /// A key of the keyboard, the screen's or one that is plugged in.
     fn input(&mut self, key: Key) {
         let Some(field) = self.typing else { return };
+        if self.keyboard.emoji_search_input(key) { return; }
         if key == Key::Go {
             self.go(field);
             return;
@@ -1580,6 +1581,7 @@ fn main() {
         while let Some(e) = next {
             if e.kind == device::LIFECYCLE && e.value == device::FOCUS_LOST {
                 active = false;
+                app.keyboard.cancel_emoji_touch();
                 app.typing = None;
                 // (a key held as the application went behind is at rest when it is seen again)
                 app.pressed = None;

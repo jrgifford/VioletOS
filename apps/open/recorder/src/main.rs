@@ -1067,6 +1067,7 @@ impl Recorder {
     /// The application went behind another, or came back: nothing is held, a bar swiped
     /// away is gone, and a key held as it went is at rest when it is seen again.
     fn let_go(&mut self) {
+        self.keyboard.cancel_emoji_touch();
         self.down = None;
         self.pressed = None;
         self.presses.clear();
@@ -2049,6 +2050,7 @@ impl Recorder {
     }
 
     fn type_key(&mut self, key: Key) {
+        if self.keyboard.emoji_search_input(key) { return; }
         if self.sheet != Sheet::Rename {
             // the search field: the list narrows at once, from its top
             if key == Key::Go {

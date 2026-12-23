@@ -96,7 +96,125 @@ def echo_server():
     return server
 
 
-def main():
+class SliceWindow:
+    """A non-buffer memory adapter that mimics a remote guest window."""
+    def __init__(self, backing):
+        self.backing = backing
+        self.closed = False
+
+    def __getitem__(self, key):
+        assert isinstance(key, slice), "relay reads must use slices"
+        return self.backing[key]
+
+    def __setitem__(self, key, value):
+        assert isinstance(key, slice), "relay writes must use slices"
+        self.backing[key] = value
+
+    def close(self):
+        self.closed = True
+
+
+class LegacySnapshotWindow(SliceWindow):
+    """The old optional header cache, including write-through host changes."""
+
+    def __init__(self, backing):
+        super().__init__(backing)
+        self.cached = None
+
+    def begin_poll(self, offset, length):
+        assert (offset, length) == (HEADERS, SLOTS * HEADER)
+        self.cached = bytearray(self.backing[offset:offset + length])
+
+    def __getitem__(self, key):
+        if self.cached is not None and HEADERS <= key.start <= key.stop <= HEADERS + len(self.cached):
+            return self.cached[key.start - HEADERS:key.stop - HEADERS]
+        return super().__getitem__(key)
+
+    def __setitem__(self, key, value):
+        super().__setitem__(key, value)
+        if self.cached is not None and HEADERS <= key.start <= key.stop <= HEADERS + len(self.cached):
+            self.cached[key.start - HEADERS:key.stop - HEADERS] = value
+
+
+def test_live_headers_mid_poll():
+    backing = bytearray(net_relay.SIZE)
+    app = App(backing)
+    window = LegacySnapshotWindow(backing)
+    slot = 1
+    # Prove that the old cache would return stale words after the guest writes.
+    window.begin_poll(HEADERS, SLOTS * HEADER)
+    app.start(slot, net_relay.CMD_CLOSE)
+    at = HEADERS + slot * HEADER
+    assert struct.unpack("<I", window[at:at + 4])[0] == 0
+    assert app.word(slot, 0) == 1
+
+    # Start fresh and change the guest command while processing slot zero.
+    # The next slot must see and acknowledge the new command in the same poll.
+    backing[:] = bytes(len(backing))
+    window.cached = None
+    relay = net_relay.Relay(memory=window)
+    original_pump = relay.pump
+
+    def pump(current):
+        if current == 0:
+            app.start(slot, net_relay.CMD_CLOSE)
+        original_pump(current)
+        if current == slot:
+            relay.stopped.set()
+
+    relay.pump = pump
+    try:
+        relay.run()
+        assert app.word(slot, 2) == app.word(slot, 0) == 1
+        assert app.state(slot) == net_relay.IDLE
+        assert window.cached is None
+    finally:
+        relay.stop()
+
+
+def test_udp_slice_write_wraparound():
+    backing = bytearray(net_relay.SIZE)
+    window = SliceWindow(backing)
+    relay = net_relay.Relay(memory=window)
+    app = App(backing)
+    slot = 2
+    # Put both ring counters just before 32-bit rollover and the end of RX.
+    start = 0xFFFFFFFC
+    app.put(slot, 0, 1)
+    app.put(slot, 2, 1)
+    app.put(slot, 3, net_relay.OPEN)
+    app.put(slot, 9, start)
+    app.put(slot, 10, start)
+    base = rings(slot) + TX
+    backing[base - 1] = 0xA5
+    backing[base + RX] = 0x5A
+    target = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    sender = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        target.bind(("0.0.0.0", 0))
+        target.setblocking(False)
+        sender.bind(("127.0.0.1", 0))
+        relay.socks[slot] = target
+        relay.udp[slot] = True
+        payload = b"wrapped UDP payload"
+        sender.sendto(payload, ("127.0.0.1", target.getsockname()[1]))
+
+        def received():
+            relay.pump(slot)
+            return app.word(slot, 9) != start
+
+        until("wrapped UDP datagram arrives", received)
+        expected = struct.pack("<HIHB", len(payload) + 7, 0x7F000001, sender.getsockname()[1], 0) + payload
+        assert app.word(slot, 9) == (start + len(expected)) & 0xFFFFFFFF
+        assert app.read(slot) == expected
+        assert backing[base - 1] == 0xA5 and backing[base + RX] == 0x5A
+    finally:
+        sender.close()
+        relay.stop()
+        target.close()
+
+
+def main(use_window=False):
     server = echo_server()
     port = server.getsockname()[1]
     udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -125,19 +243,24 @@ def main():
     longest = ".".join(["a" * 63, "b" * 63, "c" * 63, "d" * 61]).encode()
     assert len(longest) == 253
 
-    with tempfile.NamedTemporaryFile() as ram:
-        ram.truncate(net_relay.SIZE)
-        relay = net_relay.Relay(ram.name, offset=0)
+    with tempfile.TemporaryDirectory() as directory:
+        ram = Path(directory) / "guest.ram"
+        with ram.open("wb") as stream:
+            stream.truncate(net_relay.SIZE)
+        backing = bytearray(net_relay.SIZE) if use_window else None
+        window = SliceWindow(backing) if use_window else None
+        relay = net_relay.Relay(memory=window) if use_window else net_relay.Relay(ram, offset=0)
+        guest = backing if use_window else relay.mem
         relay.hosts = {"echo.test": f"127.0.0.1:{port}", longest.decode(): f"127.0.0.1:{port}",
                        "hole.test": "hole.test:9", "late.test": "late.test:9", "nowhere.test": "nowhere.test:80"}
         relay.socks_proxy = None
         net_relay.local_companion = lambda: None
-        app = App(relay.mem)
+        app = App(guest)
         relay.mem[HOLE:HOLE_END] = b"\xa5" * (HOLE_END - HOLE)
         relay.start()
         try:
-            until("the relay's header", lambda: struct.unpack_from("<I", relay.mem, 0)[0] == 0x3254454E)
-            assert struct.unpack_from("<IIII", relay.mem, 4) == (3, 32, 8192, 16384)
+            until("the relay's header", lambda: struct.unpack_from("<I", guest, 0)[0] == 0x3254454E)
+            assert struct.unpack_from("<IIII", guest, 4) == (3, 32, 8192, 16384)
             assert rings(8) + TX + RX <= HOLE and rings(9) == HOLE_END and rings(31) + TX + RX == net_relay.SIZE
 
             # A connect that never answers is taken at once and holds nobody up.
@@ -335,8 +458,14 @@ def main():
             relay.stop()
             server.close()
             udp.close()
-    print("net_relay.py: all tests passed")
+            net_relay.Relay.dial = staticmethod(real_dial)
+        if window:
+            assert window.closed
+    print(f"net_relay.py ({'slice window' if use_window else 'mmap'}): all tests passed")
 
 
 if __name__ == "__main__":
+    test_live_headers_mid_poll()
+    test_udp_slice_write_wraparound()
     main()
+    main(use_window=True)

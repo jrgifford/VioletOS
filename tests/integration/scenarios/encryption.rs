@@ -266,3 +266,48 @@ fn the_handsets_root_key_is_made_once_on_the_disk_and_a_lost_one_makes_a_new_vol
     assert_eq!(w3.logged("/data: volume made"), 1, "{}", w3.log());
     assert!(!w3.locked() && sector(&wiped, mount::ROOT_SECTOR) != root);
 }
+
+#[test]
+fn credential_vault_display_gate_and_storage_latch_follow_trusted_ui() {
+    use crate::open::trusted_ui;
+    use crate::protocol::{Message,EXECUTE,SCREEN_VAULT_QUERY,OK};
+    use crate::storage::{Port,writeback::{Port as _,proto::Req},mount::credential::wire::VAULT_EPOCH};
+    fn display_allows(pid:u32)->bool {
+        trusted_ui::call(Message::new(EXECUTE,SCREEN_VAULT_QUERY,0).with_arg(pid)).op==OK
+    }
+    fn storage_allows()->bool {
+        let r=Port.call(&Req{op:VAULT_EPOCH,..Req::default()},b"",b"");
+        r.status==0 && r.epoch!=0
+    }
+    let mut w=phone();
+    w.install("vaultfixture","caps: mic\n");
+    let app=w.open_app("vaultfixture");
+    w.present(app,0xff334455);
+    let pid=w.rt.apps[app].as_ref().unwrap().pid;
+    assert!(display_allows(pid));
+    assert!(storage_allows());
+    assert!(!display_allows(pid+1));
+    w.front(None);
+    assert!(!display_allows(pid));
+    w.front(Some(app));
+    assert!(display_allows(pid));
+    assert_eq!(w.app(app).sys("consent mic"),"pending");
+    w.settle();
+    assert!(!display_allows(pid),"trusted consent overlay blocks the credential query");
+    w.answer_prompt(false);
+    assert!(display_allows(pid));
+    set_passcode(&mut w,"1357");
+    w.front(Some(app));
+    assert!(display_allows(pid));
+    let home=w.rt.home.unwrap();
+    assert_eq!(w.app(home).sys("lock"),"ok");
+    w.settle();
+    assert!(w.locked());
+    assert!(!display_allows(pid));
+    assert!(!storage_allows(),"Display's independent lock closed Storage's vault latch");
+    w.enter("1357");
+    w.front(Some(app));
+    assert!(!w.locked());
+    assert!(display_allows(pid));
+    assert!(storage_allows(),"successful verified PIN reopens the same Storage vault latch");
+}

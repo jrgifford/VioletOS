@@ -791,7 +791,7 @@ fn the_cable_does_not_agree_to_an_install() {
     for line in ["update hand", "update manifest", "update ask", "update ask try", "update keep", "update back"] {
         assert!(needs_a_hand(line, false) && !needs_a_hand(line, true), "{line}");
     }
-    for line in ["set agent.cmd home7:offer_accept", "set agent.cmd home7:offer_try"] {
+    for line in ["meter allow", "meter revoke", "set agent.cmd home7:offer_accept", "set agent.cmd home7:offer_try"] {
         assert!(needs_a_hand(line, false) && needs_a_hand(line, true), "{line}");
     }
     // (back-apply only follows the person's yes to Display)

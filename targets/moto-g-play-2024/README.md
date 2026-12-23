@@ -512,6 +512,10 @@ the panel goes on working beside it.
 
 ### USB access
 
+For a timed developer build that uses the port for a serial adapter, see
+[experimental USB host mode](usb-host.md). The following diagnostics apply
+to normal device-mode builds.
+
 A computer on the cable can look at the screen, touch it, read the logs and
 install apps only while **Settings › USB access** is on. It is off on every
 image. Display asks for it on its own screen, with the passcode where there is

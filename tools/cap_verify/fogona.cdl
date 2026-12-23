@@ -4,9 +4,9 @@
  * Source SHA-256 provenance:
  *   platform/sel4/include/tasks.h: 6c7ce9960e3d69f2
  *   platform/sel4/include/timekeeper.h: 36847a601cd3bd6f
- *   system/supervisor/supervisor.c: bd3d1ed3fa978e0a
+ *   system/supervisor/supervisor.c: d9b9f5af4713ba25
  *   system/supervisor/timekeeper_thread.h: 50b142da52c16ef3
- *   targets/moto-g-play-2024/fogona_supervisor.h: f18ae797fe1c65eb
+ *   targets/moto-g-play-2024/fogona_supervisor.h: e0abc9a75f8c56da
  *   targets/moto-g-play-2024/gpu_handoff.h: 9b0e1ae82f28d33d
  *   targets/moto-g-play-2024/wlan/memory.h: d25d8be39e09a2c1
  * Active Fogona features: FOGONA_DAILY_AUDIO, FOGONA_FP_SERVICE, FOGONA_GPU, FOGONA_WLAN_LOADER
@@ -16,35 +16,35 @@ arch aarch64
 
 objects {
   asid_pool_init = asid_pool /* seL4_CapInitThreadASIDPool [seL4_BootInfo] */
-  cnode_audio = cnode (5 bits) /* AUDIO CNode [system/supervisor/supervisor.c:2483] */
-  cnode_bt = cnode (5 bits) /* BT CNode [system/supervisor/supervisor.c:2373] */
-  cnode_camera = cnode (5 bits) /* CAMERA CNode [system/supervisor/supervisor.c:2509] */
-  cnode_display = cnode (5 bits) /* DISPLAY CNode [system/supervisor/supervisor.c:2323] */
-  cnode_files = cnode (5 bits) /* FILES CNode [system/supervisor/supervisor.c:2417] */
-  cnode_fingerprint = cnode (5 bits) /* FINGERPRINT CNode [system/supervisor/supervisor.c:2518] */
-  cnode_gpu = cnode (5 bits) /* GPU CNode [system/supervisor/supervisor.c:2438] */
-  cnode_launcher = cnode (5 bits) /* LAUNCHER CNode [system/supervisor/supervisor.c:2323] */
-  cnode_net = cnode (5 bits) /* NET CNode [system/supervisor/supervisor.c:2356] */
+  cnode_audio = cnode (5 bits) /* AUDIO CNode [system/supervisor/supervisor.c:2491] */
+  cnode_bt = cnode (5 bits) /* BT CNode [system/supervisor/supervisor.c:2381] */
+  cnode_camera = cnode (5 bits) /* CAMERA CNode [system/supervisor/supervisor.c:2517] */
+  cnode_display = cnode (5 bits) /* DISPLAY CNode [system/supervisor/supervisor.c:2331] */
+  cnode_files = cnode (5 bits) /* FILES CNode [system/supervisor/supervisor.c:2425] */
+  cnode_fingerprint = cnode (5 bits) /* FINGERPRINT CNode [system/supervisor/supervisor.c:2526] */
+  cnode_gpu = cnode (5 bits) /* GPU CNode [system/supervisor/supervisor.c:2446] */
+  cnode_launcher = cnode (5 bits) /* LAUNCHER CNode [system/supervisor/supervisor.c:2331] */
+  cnode_net = cnode (5 bits) /* NET CNode [system/supervisor/supervisor.c:2364] */
   cnode_open_app = cnode (5 bits) /* OPEN_APP dynamic CNode [system/procmgr/server.rs (dynamic runtime model)] */
-  cnode_open_rt = cnode (14 bits) /* OPEN_RT CNode [system/supervisor/supervisor.c:2330] */
-  cnode_packages = cnode (5 bits) /* PACKAGES CNode [system/supervisor/supervisor.c:2323] */
-  cnode_power = cnode (5 bits) /* POWER CNode [system/supervisor/supervisor.c:2323] */
-  cnode_procmgr = cnode (20 bits) /* PROCMGR CNode [system/supervisor/supervisor.c:2332] */
-  cnode_radio = cnode (5 bits) /* RADIO CNode [system/supervisor/supervisor.c:2323] */
-  cnode_runtime = cnode (5 bits) /* RUNTIME CNode [system/supervisor/supervisor.c:2323] */
-  cnode_sentinel = cnode (5 bits) /* SENTINEL CNode [system/supervisor/supervisor.c:2335] */
-  cnode_storage = cnode (5 bits) /* STORAGE CNode [system/supervisor/supervisor.c:2323] */
+  cnode_open_rt = cnode (14 bits) /* OPEN_RT CNode [system/supervisor/supervisor.c:2338] */
+  cnode_packages = cnode (5 bits) /* PACKAGES CNode [system/supervisor/supervisor.c:2331] */
+  cnode_power = cnode (5 bits) /* POWER CNode [system/supervisor/supervisor.c:2331] */
+  cnode_procmgr = cnode (20 bits) /* PROCMGR CNode [system/supervisor/supervisor.c:2340] */
+  cnode_radio = cnode (5 bits) /* RADIO CNode [system/supervisor/supervisor.c:2331] */
+  cnode_runtime = cnode (5 bits) /* RUNTIME CNode [system/supervisor/supervisor.c:2331] */
+  cnode_sentinel = cnode (5 bits) /* SENTINEL CNode [system/supervisor/supervisor.c:2343] */
+  cnode_storage = cnode (5 bits) /* STORAGE CNode [system/supervisor/supervisor.c:2331] */
   cnode_supervisor = cnode (16 bits) /* SUPERVISOR CNode [bootstrap] */
-  cnode_touch = cnode (5 bits) /* TOUCH CNode [system/supervisor/supervisor.c:2323] */
-  cnode_watch = cnode (5 bits) /* WATCH CNode [system/supervisor/supervisor.c:2323] */
-  cnode_wifi = cnode (5 bits) /* WIFI CNode [system/supervisor/supervisor.c:2323] */
-  cnode_worker_display = cnode (5 bits) /* WORKER_DISPLAY CNode [system/supervisor/supervisor.c:1374] */
-  cnode_worker_packages = cnode (5 bits) /* WORKER_PACKAGES CNode [system/supervisor/supervisor.c:1374] */
-  cnode_worker_power = cnode (5 bits) /* WORKER_POWER CNode [system/supervisor/supervisor.c:1374] */
-  cnode_worker_radio = cnode (5 bits) /* WORKER_RADIO CNode [system/supervisor/supervisor.c:1374] */
-  cnode_worker_storage = cnode (5 bits) /* WORKER_STORAGE CNode [system/supervisor/supervisor.c:1374] */
-  cnode_worker_touch = cnode (5 bits) /* WORKER_TOUCH CNode [system/supervisor/supervisor.c:1374] */
-  mmio_0x00343000_0x1000 = frame (4k, paddr: 0x343000) /* radio_win@0x343000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2264] */
+  cnode_touch = cnode (5 bits) /* TOUCH CNode [system/supervisor/supervisor.c:2331] */
+  cnode_watch = cnode (5 bits) /* WATCH CNode [system/supervisor/supervisor.c:2331] */
+  cnode_wifi = cnode (5 bits) /* WIFI CNode [system/supervisor/supervisor.c:2331] */
+  cnode_worker_display = cnode (5 bits) /* WORKER_DISPLAY CNode [system/supervisor/supervisor.c:1383] */
+  cnode_worker_packages = cnode (5 bits) /* WORKER_PACKAGES CNode [system/supervisor/supervisor.c:1383] */
+  cnode_worker_power = cnode (5 bits) /* WORKER_POWER CNode [system/supervisor/supervisor.c:1383] */
+  cnode_worker_radio = cnode (5 bits) /* WORKER_RADIO CNode [system/supervisor/supervisor.c:1383] */
+  cnode_worker_storage = cnode (5 bits) /* WORKER_STORAGE CNode [system/supervisor/supervisor.c:1383] */
+  cnode_worker_touch = cnode (5 bits) /* WORKER_TOUCH CNode [system/supervisor/supervisor.c:1383] */
+  mmio_0x00343000_0x1000 = frame (4k, paddr: 0x343000) /* radio_win@0x343000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2309] */
   mmio_0x00504000_0x1000 = frame (4k, paddr: 0x504000) /* mmio@0x504000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:119] */
   mmio_0x00505000_0x1000 = frame (4k, paddr: 0x505000) /* mmio@0x505000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:120] */
   mmio_0x00506000_0x1000 = frame (4k, paddr: 0x506000) /* mmio@0x506000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:121] */
@@ -68,9 +68,9 @@ objects {
   mmio_0x00d24000_0x1000 = frame (4k, paddr: 0xd24000) /* mmio@0xd24000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:141] */
   mmio_0x01409000_0x1000 = frame (4k, paddr: 0x1409000) /* mmio@0x1409000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:142] */
   mmio_0x01417000_0x1000 = frame (4k, paddr: 0x1417000) /* mmio@0x1417000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:143] */
-  mmio_0x0141a000_0x1000 = frame (4k, paddr: 0x141a000) /* mmio@0x141a000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2281] */
-  mmio_0x0141c000_0x1000 = frame (4k, paddr: 0x141c000) /* mmio@0x141c000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2282] */
-  mmio_0x0141d000_0x1000 = frame (4k, paddr: 0x141d000) /* mmio@0x141d000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2283] */
+  mmio_0x0141a000_0x1000 = frame (4k, paddr: 0x141a000) /* mmio@0x141a000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2326] */
+  mmio_0x0141c000_0x1000 = frame (4k, paddr: 0x141c000) /* mmio@0x141c000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2327] */
+  mmio_0x0141d000_0x1000 = frame (4k, paddr: 0x141d000) /* mmio@0x141d000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2328] */
   mmio_0x0141f000_0x1000 = frame (4k, paddr: 0x141f000) /* mmio@0x141f000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:145] */
   mmio_0x01451000_0x1000 = frame (4k, paddr: 0x1451000) /* mmio@0x1451000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:146] */
   mmio_0x01452000_0x1000 = frame (4k, paddr: 0x1452000) /* mmio@0x1452000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:147] */
@@ -78,8 +78,8 @@ objects {
   mmio_0x01458000_0x1000 = frame (4k, paddr: 0x1458000) /* mmio@0x1458000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:149] */
   mmio_0x01459000_0x1000 = frame (4k, paddr: 0x1459000) /* mmio@0x1459000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:150] */
   mmio_0x01479000_0x1000 = frame (4k, paddr: 0x1479000) /* mmio@0x1479000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:151] */
-  mmio_0x0149f000_0x1000 = frame (4k, paddr: 0x149f000) /* mmio@0x149f000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2289] */
-  mmio_0x01613000_0x1000 = frame (4k, paddr: 0x1613000) /* mmio@0x1613000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2290] */
+  mmio_0x0149f000_0x1000 = frame (4k, paddr: 0x149f000) /* mmio@0x149f000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2334] */
+  mmio_0x01613000_0x1000 = frame (4k, paddr: 0x1613000) /* mmio@0x1613000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2335] */
   mmio_0x01c40000_0x1000 = frame (4k, paddr: 0x1c40000) /* mmio@0x1c40000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:156] */
   mmio_0x020f0000_0x1000 = frame (4k, paddr: 0x20f0000) /* mmio@0x20f0000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:161] */
   mmio_0x026e0000_0x1000 = frame (4k, paddr: 0x26e0000) /* mmio@0x26e0000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:162] */
@@ -87,9 +87,9 @@ objects {
   mmio_0x03e01000_0x1000 = frame (4k, paddr: 0x3e01000) /* mmio@0x3e01000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:173] */
   mmio_0x03e04000_0x1000 = frame (4k, paddr: 0x3e04000) /* mmio@0x3e04000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:174] */
   mmio_0x0440b000_0x1000 = frame (4k, paddr: 0x440b000) /* mmio@0x440b000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:175] */
-  mmio_0x04410000_0x1000 = frame (4k, paddr: 0x4410000) /* mmio@0x4410000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2270] */
-  mmio_0x04411000_0x1000 = frame (4k, paddr: 0x4411000) /* mmio@0x4411000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2271] */
-  mmio_0x045f0000_0x7000 = frame (28k, paddr: 0x45f0000) /* radio_win@0x45f0000+0x7000 [targets/moto-g-play-2024/fogona_supervisor.h:2278] */
+  mmio_0x04410000_0x1000 = frame (4k, paddr: 0x4410000) /* mmio@0x4410000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2315] */
+  mmio_0x04411000_0x1000 = frame (4k, paddr: 0x4411000) /* mmio@0x4411000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2316] */
+  mmio_0x045f0000_0x7000 = frame (28k, paddr: 0x45f0000) /* radio_win@0x45f0000+0x7000 [targets/moto-g-play-2024/fogona_supervisor.h:2323] */
   mmio_0x04804000_0x1000 = frame (4k, paddr: 0x4804000) /* mmio@0x4804000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:176] */
   mmio_0x04a80000_0x1000 = frame (4k, paddr: 0x4a80000) /* mmio@0x4a80000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:177] */
   mmio_0x04a81000_0x1000 = frame (4k, paddr: 0x4a81000) /* mmio@0x4a81000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:178] */
@@ -97,11 +97,11 @@ objects {
   mmio_0x04a83000_0x1000 = frame (4k, paddr: 0x4a83000) /* mmio@0x4a83000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:180] */
   mmio_0x04a84000_0x1000 = frame (4k, paddr: 0x4a84000) /* mmio@0x4a84000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:181] */
   mmio_0x04a88000_0x1000 = frame (4k, paddr: 0x4a88000) /* mmio@0x4a88000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:182] */
-  mmio_0x04e0c000_0x1000 = frame (4k, paddr: 0x4e0c000) /* mmio@0x4e0c000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2293] */
-  mmio_0x04e0d000_0x1000 = frame (4k, paddr: 0x4e0d000) /* mmio@0x4e0d000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2294] */
-  mmio_0x04ef8000_0x1000 = frame (4k, paddr: 0x4ef8000) /* mmio@0x4ef8000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2295] */
-  mmio_0x05804000_0x28000 = frame (160k, paddr: 0x5804000) /* radio_win@0x5804000+0x28000 [targets/moto-g-play-2024/fogona_supervisor.h:2297] */
-  mmio_0x05840000_0x9000 = frame (36k, paddr: 0x5840000) /* radio_win@0x5840000+0x9000 [targets/moto-g-play-2024/fogona_supervisor.h:2298] */
+  mmio_0x04e0c000_0x1000 = frame (4k, paddr: 0x4e0c000) /* mmio@0x4e0c000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2342] */
+  mmio_0x04e0d000_0x1000 = frame (4k, paddr: 0x4e0d000) /* mmio@0x4e0d000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2343] */
+  mmio_0x04ef8000_0x1000 = frame (4k, paddr: 0x4ef8000) /* mmio@0x4ef8000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2344] */
+  mmio_0x05804000_0x28000 = frame (160k, paddr: 0x5804000) /* radio_win@0x5804000+0x28000 [targets/moto-g-play-2024/fogona_supervisor.h:2346] */
+  mmio_0x05840000_0x9000 = frame (36k, paddr: 0x5840000) /* radio_win@0x5840000+0x9000 [targets/moto-g-play-2024/fogona_supervisor.h:2347] */
   mmio_0x05900000_0x10000 = frame (64k, paddr: 0x5900000) /* mmio@0x5900000+0x10000 [targets/moto-g-play-2024/fogona_supervisor.h:200] */
   mmio_0x05910000_0x10000 = frame (64k, paddr: 0x5910000) /* mmio@0x5910000+0x10000 [targets/moto-g-play-2024/fogona_supervisor.h:201] */
   mmio_0x05920000_0x10000 = frame (64k, paddr: 0x5920000) /* mmio@0x5920000+0x10000 [targets/moto-g-play-2024/fogona_supervisor.h:202] */
@@ -120,104 +120,104 @@ objects {
   mmio_0x05c71000_0x1000 = frame (4k, paddr: 0x5c71000) /* mmio@0x5c71000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:191] */
   mmio_0x05c72000_0x1000 = frame (4k, paddr: 0x5c72000) /* mmio@0x5c72000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:192] */
   mmio_0x05cb3000_0x1000 = frame (4k, paddr: 0x5cb3000) /* mmio@0x5cb3000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:193] */
-  mmio_0x05e00000_0x1000 = frame (4k, paddr: 0x5e00000) /* mmio@0x5e00000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2325] */
-  mmio_0x05e01000_0x1000 = frame (4k, paddr: 0x5e01000) /* mmio@0x5e01000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2325] */
-  mmio_0x05e02000_0x1000 = frame (4k, paddr: 0x5e02000) /* mmio@0x5e02000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2325] */
-  mmio_0x05e05000_0x1000 = frame (4k, paddr: 0x5e05000) /* mmio@0x5e05000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2325] */
-  mmio_0x05e25000_0x1000 = frame (4k, paddr: 0x5e25000) /* mmio@0x5e25000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2325] */
-  mmio_0x05e45000_0x1000 = frame (4k, paddr: 0x5e45000) /* mmio@0x5e45000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2325] */
-  mmio_0x05e6b000_0x1000 = frame (4k, paddr: 0x5e6b000) /* mmio@0x5e6b000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2325] */
-  mmio_0x05e94000_0x1000 = frame (4k, paddr: 0x5e94000) /* mmio@0x5e94000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2325] */
-  mmio_0x0a600000_0x1000 = frame (4k, paddr: 0xa600000) /* radio_win@0xa600000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2340] */
-  mmio_0x0a620000_0x1000 = frame (4k, paddr: 0xa620000) /* radio_win@0xa620000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2341] */
-  mmio_0x0a740000_0x2000 = frame (8k, paddr: 0xa740000) /* radio_win@0xa740000+0x2000 [targets/moto-g-play-2024/fogona_supervisor.h:2342] */
-  mmio_0x0a7c1000_0x1000 = frame (4k, paddr: 0xa7c1000) /* radio_win@0xa7c1000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2343] */
-  mmio_0x0a7c5000_0x1000 = frame (4k, paddr: 0xa7c5000) /* radio_win@0xa7c5000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2344] */
-  mmio_0x0c125000_0x1000 = frame (4k, paddr: 0xc125000) /* mmio@0xc125000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2346] */
-  mmio_0x0c643000_0x1000 = frame (4k, paddr: 0xc643000) /* mmio@0xc643000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2350] */
-  mmio_0x0ca40000_0xd000 = frame (52k, paddr: 0xca40000) /* radio_win@0xca40000+0xd000 [targets/moto-g-play-2024/fogona_supervisor.h:2354] */
-  mmio_0x0f017000_0x1000 = frame (4k, paddr: 0xf017000) /* fg_wdt [targets/moto-g-play-2024/fogona_supervisor.h:2356] */
-  mmio_0x0f111000_0x1000 = frame (4k, paddr: 0xf111000) /* radio_win@0xf111000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2359] */
-  mmio_0x0f521000_0x1000 = frame (4k, paddr: 0xf521000) /* mmio@0xf521000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2239] */
-  mmio_0x0f523000_0x1000 = frame (4k, paddr: 0xf523000) /* mmio@0xf523000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2240] */
-  ep_audio = ep /* AUDIO IPC endpoint [system/supervisor/supervisor.c:2484] */
-  ep_bt = ep /* BT IPC endpoint [system/supervisor/supervisor.c:2374] */
-  ep_display = ep /* DISPLAY IPC endpoint [system/supervisor/supervisor.c:2325] */
-  ep_fault_ep = ep /* fault_ep endpoint [system/supervisor/supervisor.c:1620] */
-  ep_files = ep /* FILES IPC endpoint [system/supervisor/supervisor.c:2418] */
-  ep_gpu = ep /* GPU IPC endpoint [system/supervisor/supervisor.c:2439] */
-  ep_life = ep /* Supervisor lifecycle & fault endpoint [system/supervisor/supervisor.c:2319] */
-  ep_net = ep /* NET IPC endpoint [system/supervisor/supervisor.c:2357] */
-  ep_packages = ep /* PACKAGES IPC endpoint [system/supervisor/supervisor.c:2325] */
-  ep_power = ep /* POWER IPC endpoint [system/supervisor/supervisor.c:2325] */
-  ep_procmgr = ep /* PROCMGR IPC endpoint [system/supervisor/supervisor.c:1629] */
-  ep_radio = ep /* RADIO IPC endpoint [system/supervisor/supervisor.c:2325] */
-  ep_runtime = ep /* RUNTIME IPC endpoint [system/supervisor/supervisor.c:2325] */
-  ep_sentinel = ep /* SENTINEL IPC endpoint [system/supervisor/supervisor.c:2336] */
-  ep_storage = ep /* STORAGE IPC endpoint [system/supervisor/supervisor.c:2325] */
-  ep_touch = ep /* TOUCH IPC endpoint [system/supervisor/supervisor.c:2325] */
-  lane_display = frame (4k) /* Runtime worker lane page (DISPLAY) [system/supervisor/supervisor.c:1374] */
-  lane_packages = frame (4k) /* Runtime worker lane page (PACKAGES) [system/supervisor/supervisor.c:1374] */
-  lane_power = frame (4k) /* Runtime worker lane page (POWER) [system/supervisor/supervisor.c:1374] */
-  lane_radio = frame (4k) /* Runtime worker lane page (RADIO) [system/supervisor/supervisor.c:1374] */
-  lane_storage = frame (4k) /* Runtime worker lane page (STORAGE) [system/supervisor/supervisor.c:1374] */
-  lane_touch = frame (4k) /* Runtime worker lane page (TOUCH) [system/supervisor/supervisor.c:1374] */
-  priv_audio = frame (64k) /* AUDIO private image/stack/heap/ipc [system/supervisor/supervisor.c:2483] */
-  priv_bt = frame (64k) /* BT private image/stack/heap/ipc [system/supervisor/supervisor.c:2373] */
-  priv_camera = frame (64k) /* CAMERA private image/stack/heap/ipc [system/supervisor/supervisor.c:2509] */
-  priv_display = frame (64k) /* DISPLAY private image/stack/heap/ipc [system/supervisor/supervisor.c:2323] */
-  priv_files = frame (64k) /* FILES private image/stack/heap/ipc [system/supervisor/supervisor.c:2417] */
-  priv_fingerprint = frame (64k) /* FINGERPRINT private image/stack/heap/ipc [system/supervisor/supervisor.c:2518] */
-  priv_gpu = frame (64k) /* GPU private image/stack/heap/ipc [system/supervisor/supervisor.c:2438] */
-  priv_launcher = frame (64k) /* LAUNCHER private image/stack/heap/ipc [system/supervisor/supervisor.c:2323] */
-  priv_net = frame (64k) /* NET private image/stack/heap/ipc [system/supervisor/supervisor.c:2356] */
-  priv_open_rt = frame (64k) /* OPEN_RT private image/stack/heap/ipc [system/supervisor/supervisor.c:2330] */
-  priv_packages = frame (64k) /* PACKAGES private image/stack/heap/ipc [system/supervisor/supervisor.c:2323] */
-  priv_power = frame (64k) /* POWER private image/stack/heap/ipc [system/supervisor/supervisor.c:2323] */
-  priv_procmgr = frame (64k) /* PROCMGR private image/stack/heap/ipc [system/supervisor/supervisor.c:2332] */
-  priv_radio = frame (64k) /* RADIO private image/stack/heap/ipc [system/supervisor/supervisor.c:2323] */
-  priv_runtime = frame (64k) /* RUNTIME private image/stack/heap/ipc [system/supervisor/supervisor.c:2323] */
-  priv_sentinel = frame (64k) /* SENTINEL private image/stack/heap/ipc [system/supervisor/supervisor.c:2335] */
-  priv_storage = frame (64k) /* STORAGE private image/stack/heap/ipc [system/supervisor/supervisor.c:2323] */
-  priv_touch = frame (64k) /* TOUCH private image/stack/heap/ipc [system/supervisor/supervisor.c:2323] */
-  priv_watch = frame (64k) /* WATCH private image/stack/heap/ipc [system/supervisor/supervisor.c:2323] */
-  priv_wifi = frame (64k) /* WIFI private image/stack/heap/ipc [system/supervisor/supervisor.c:2323] */
-  priv_worker_display = frame (64k) /* WORKER_DISPLAY private image/stack/heap/ipc [system/supervisor/supervisor.c:1374] */
-  priv_worker_packages = frame (64k) /* WORKER_PACKAGES private image/stack/heap/ipc [system/supervisor/supervisor.c:1374] */
-  priv_worker_power = frame (64k) /* WORKER_POWER private image/stack/heap/ipc [system/supervisor/supervisor.c:1374] */
-  priv_worker_radio = frame (64k) /* WORKER_RADIO private image/stack/heap/ipc [system/supervisor/supervisor.c:1374] */
-  priv_worker_storage = frame (64k) /* WORKER_STORAGE private image/stack/heap/ipc [system/supervisor/supervisor.c:1374] */
-  priv_worker_touch = frame (64k) /* WORKER_TOUCH private image/stack/heap/ipc [system/supervisor/supervisor.c:1374] */
-  ram_accel_page_27 = frame (4k) /* accel_page [targets/moto-g-play-2024/fogona_supervisor.h:2683] */
-  ram_audio_shared_12 = frame (100k) /* audio_shared (25x4KiB) [system/supervisor/supervisor.c:2493] */
-  ram_audio_shared_13 = frame (4k) /* audio_shared [system/supervisor/supervisor.c:2501] */
-  ram_bt_window_6 = frame (64k) /* bt_window (16x4KiB) [system/supervisor/supervisor.c:2389] */
-  ram_camera_shared_14 = frame (4k) /* camera_shared [system/supervisor/supervisor.c:2512] */
-  ram_disp_status_31 = frame (4k) /* disp_status (1x4KiB) [targets/moto-g-play-2024/fogona_supervisor.h:2769] */
-  ram_files_window_9 = frame (64k) /* files_window (16x4KiB) [system/supervisor/supervisor.c:2431] */
-  ram_fp_shared_15 = frame (4k) /* fp_shared [system/supervisor/supervisor.c:2519] */
-  ram_fp_shared_16 = frame (4k) /* fp_shared [system/supervisor/supervisor.c:2523] */
-  ram_fp_shared_17 = frame (64k) /* fp_shared (16x4KiB) [system/supervisor/supervisor.c:2535] */
-  ram_gauge_26 = frame (4k) /* gauge [targets/moto-g-play-2024/fogona_supervisor.h:2674] */
-  ram_gpu_open_window_11 = frame (64k) /* gpu_open_window (16x4KiB) [system/supervisor/supervisor.c:2472] */
-  ram_net_window_5 = frame (64k) /* net_window (16x4KiB) [system/supervisor/supervisor.c:2363] */
+  mmio_0x05e00000_0x1000 = frame (4k, paddr: 0x5e00000) /* mmio@0x5e00000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2374] */
+  mmio_0x05e01000_0x1000 = frame (4k, paddr: 0x5e01000) /* mmio@0x5e01000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2374] */
+  mmio_0x05e02000_0x1000 = frame (4k, paddr: 0x5e02000) /* mmio@0x5e02000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2374] */
+  mmio_0x05e05000_0x1000 = frame (4k, paddr: 0x5e05000) /* mmio@0x5e05000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2374] */
+  mmio_0x05e25000_0x1000 = frame (4k, paddr: 0x5e25000) /* mmio@0x5e25000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2374] */
+  mmio_0x05e45000_0x1000 = frame (4k, paddr: 0x5e45000) /* mmio@0x5e45000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2374] */
+  mmio_0x05e6b000_0x1000 = frame (4k, paddr: 0x5e6b000) /* mmio@0x5e6b000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2374] */
+  mmio_0x05e94000_0x1000 = frame (4k, paddr: 0x5e94000) /* mmio@0x5e94000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2374] */
+  mmio_0x0a600000_0x1000 = frame (4k, paddr: 0xa600000) /* radio_win@0xa600000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2389] */
+  mmio_0x0a620000_0x1000 = frame (4k, paddr: 0xa620000) /* radio_win@0xa620000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2390] */
+  mmio_0x0a740000_0x2000 = frame (8k, paddr: 0xa740000) /* radio_win@0xa740000+0x2000 [targets/moto-g-play-2024/fogona_supervisor.h:2391] */
+  mmio_0x0a7c1000_0x1000 = frame (4k, paddr: 0xa7c1000) /* radio_win@0xa7c1000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2392] */
+  mmio_0x0a7c5000_0x1000 = frame (4k, paddr: 0xa7c5000) /* radio_win@0xa7c5000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2393] */
+  mmio_0x0c125000_0x1000 = frame (4k, paddr: 0xc125000) /* mmio@0xc125000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2395] */
+  mmio_0x0c643000_0x1000 = frame (4k, paddr: 0xc643000) /* mmio@0xc643000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2399] */
+  mmio_0x0ca40000_0xd000 = frame (52k, paddr: 0xca40000) /* radio_win@0xca40000+0xd000 [targets/moto-g-play-2024/fogona_supervisor.h:2403] */
+  mmio_0x0f017000_0x1000 = frame (4k, paddr: 0xf017000) /* fg_wdt [targets/moto-g-play-2024/fogona_supervisor.h:2405] */
+  mmio_0x0f111000_0x1000 = frame (4k, paddr: 0xf111000) /* radio_win@0xf111000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2408] */
+  mmio_0x0f521000_0x1000 = frame (4k, paddr: 0xf521000) /* mmio@0xf521000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2284] */
+  mmio_0x0f523000_0x1000 = frame (4k, paddr: 0xf523000) /* mmio@0xf523000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2285] */
+  ep_audio = ep /* AUDIO IPC endpoint [system/supervisor/supervisor.c:2492] */
+  ep_bt = ep /* BT IPC endpoint [system/supervisor/supervisor.c:2382] */
+  ep_display = ep /* DISPLAY IPC endpoint [system/supervisor/supervisor.c:2333] */
+  ep_fault_ep = ep /* fault_ep endpoint [system/supervisor/supervisor.c:1629] */
+  ep_files = ep /* FILES IPC endpoint [system/supervisor/supervisor.c:2426] */
+  ep_gpu = ep /* GPU IPC endpoint [system/supervisor/supervisor.c:2447] */
+  ep_life = ep /* Supervisor lifecycle & fault endpoint [system/supervisor/supervisor.c:2327] */
+  ep_net = ep /* NET IPC endpoint [system/supervisor/supervisor.c:2365] */
+  ep_packages = ep /* PACKAGES IPC endpoint [system/supervisor/supervisor.c:2333] */
+  ep_power = ep /* POWER IPC endpoint [system/supervisor/supervisor.c:2333] */
+  ep_procmgr = ep /* PROCMGR IPC endpoint [system/supervisor/supervisor.c:1638] */
+  ep_radio = ep /* RADIO IPC endpoint [system/supervisor/supervisor.c:2333] */
+  ep_runtime = ep /* RUNTIME IPC endpoint [system/supervisor/supervisor.c:2333] */
+  ep_sentinel = ep /* SENTINEL IPC endpoint [system/supervisor/supervisor.c:2344] */
+  ep_storage = ep /* STORAGE IPC endpoint [system/supervisor/supervisor.c:2333] */
+  ep_touch = ep /* TOUCH IPC endpoint [system/supervisor/supervisor.c:2333] */
+  lane_display = frame (4k) /* Runtime worker lane page (DISPLAY) [system/supervisor/supervisor.c:1383] */
+  lane_packages = frame (4k) /* Runtime worker lane page (PACKAGES) [system/supervisor/supervisor.c:1383] */
+  lane_power = frame (4k) /* Runtime worker lane page (POWER) [system/supervisor/supervisor.c:1383] */
+  lane_radio = frame (4k) /* Runtime worker lane page (RADIO) [system/supervisor/supervisor.c:1383] */
+  lane_storage = frame (4k) /* Runtime worker lane page (STORAGE) [system/supervisor/supervisor.c:1383] */
+  lane_touch = frame (4k) /* Runtime worker lane page (TOUCH) [system/supervisor/supervisor.c:1383] */
+  priv_audio = frame (64k) /* AUDIO private image/stack/heap/ipc [system/supervisor/supervisor.c:2491] */
+  priv_bt = frame (64k) /* BT private image/stack/heap/ipc [system/supervisor/supervisor.c:2381] */
+  priv_camera = frame (64k) /* CAMERA private image/stack/heap/ipc [system/supervisor/supervisor.c:2517] */
+  priv_display = frame (64k) /* DISPLAY private image/stack/heap/ipc [system/supervisor/supervisor.c:2331] */
+  priv_files = frame (64k) /* FILES private image/stack/heap/ipc [system/supervisor/supervisor.c:2425] */
+  priv_fingerprint = frame (64k) /* FINGERPRINT private image/stack/heap/ipc [system/supervisor/supervisor.c:2526] */
+  priv_gpu = frame (64k) /* GPU private image/stack/heap/ipc [system/supervisor/supervisor.c:2446] */
+  priv_launcher = frame (64k) /* LAUNCHER private image/stack/heap/ipc [system/supervisor/supervisor.c:2331] */
+  priv_net = frame (64k) /* NET private image/stack/heap/ipc [system/supervisor/supervisor.c:2364] */
+  priv_open_rt = frame (64k) /* OPEN_RT private image/stack/heap/ipc [system/supervisor/supervisor.c:2338] */
+  priv_packages = frame (64k) /* PACKAGES private image/stack/heap/ipc [system/supervisor/supervisor.c:2331] */
+  priv_power = frame (64k) /* POWER private image/stack/heap/ipc [system/supervisor/supervisor.c:2331] */
+  priv_procmgr = frame (64k) /* PROCMGR private image/stack/heap/ipc [system/supervisor/supervisor.c:2340] */
+  priv_radio = frame (64k) /* RADIO private image/stack/heap/ipc [system/supervisor/supervisor.c:2331] */
+  priv_runtime = frame (64k) /* RUNTIME private image/stack/heap/ipc [system/supervisor/supervisor.c:2331] */
+  priv_sentinel = frame (64k) /* SENTINEL private image/stack/heap/ipc [system/supervisor/supervisor.c:2343] */
+  priv_storage = frame (64k) /* STORAGE private image/stack/heap/ipc [system/supervisor/supervisor.c:2331] */
+  priv_touch = frame (64k) /* TOUCH private image/stack/heap/ipc [system/supervisor/supervisor.c:2331] */
+  priv_watch = frame (64k) /* WATCH private image/stack/heap/ipc [system/supervisor/supervisor.c:2331] */
+  priv_wifi = frame (64k) /* WIFI private image/stack/heap/ipc [system/supervisor/supervisor.c:2331] */
+  priv_worker_display = frame (64k) /* WORKER_DISPLAY private image/stack/heap/ipc [system/supervisor/supervisor.c:1383] */
+  priv_worker_packages = frame (64k) /* WORKER_PACKAGES private image/stack/heap/ipc [system/supervisor/supervisor.c:1383] */
+  priv_worker_power = frame (64k) /* WORKER_POWER private image/stack/heap/ipc [system/supervisor/supervisor.c:1383] */
+  priv_worker_radio = frame (64k) /* WORKER_RADIO private image/stack/heap/ipc [system/supervisor/supervisor.c:1383] */
+  priv_worker_storage = frame (64k) /* WORKER_STORAGE private image/stack/heap/ipc [system/supervisor/supervisor.c:1383] */
+  priv_worker_touch = frame (64k) /* WORKER_TOUCH private image/stack/heap/ipc [system/supervisor/supervisor.c:1383] */
+  ram_accel_page_27 = frame (4k) /* accel_page [targets/moto-g-play-2024/fogona_supervisor.h:2743] */
+  ram_audio_shared_12 = frame (100k) /* audio_shared (25x4KiB) [system/supervisor/supervisor.c:2501] */
+  ram_audio_shared_13 = frame (4k) /* audio_shared [system/supervisor/supervisor.c:2509] */
+  ram_bt_window_6 = frame (64k) /* bt_window (16x4KiB) [system/supervisor/supervisor.c:2397] */
+  ram_camera_shared_14 = frame (4k) /* camera_shared [system/supervisor/supervisor.c:2520] */
+  ram_disp_status_31 = frame (4k) /* disp_status (1x4KiB) [targets/moto-g-play-2024/fogona_supervisor.h:2829] */
+  ram_files_window_9 = frame (64k) /* files_window (16x4KiB) [system/supervisor/supervisor.c:2439] */
+  ram_fp_shared_15 = frame (4k) /* fp_shared [system/supervisor/supervisor.c:2527] */
+  ram_fp_shared_16 = frame (4k) /* fp_shared [system/supervisor/supervisor.c:2531] */
+  ram_fp_shared_17 = frame (64k) /* fp_shared (16x4KiB) [system/supervisor/supervisor.c:2543] */
+  ram_gauge_26 = frame (4k) /* gauge [targets/moto-g-play-2024/fogona_supervisor.h:2734] */
+  ram_gpu_open_window_11 = frame (64k) /* gpu_open_window (16x4KiB) [system/supervisor/supervisor.c:2480] */
+  ram_net_window_5 = frame (64k) /* net_window (16x4KiB) [system/supervisor/supervisor.c:2371] */
   ram_open_app_pages = frame (4k) /* OPEN_APP private/shared pages (retyped by PROCMGR from fg_pool[]) [system/procmgr/server.rs (dynamic runtime model)] */
-  ram_p_ep0_2 = frame (4k) /* p_ep0 (1x4KiB) [targets/moto-g-play-2024/fogona_supervisor.h:2364] */
-  ram_p_evt_1 = frame (4k) /* p_evt (1x4KiB) [targets/moto-g-play-2024/fogona_supervisor.h:2363] */
-  ram_passcode_page_18 = frame (4k) /* passcode_page [system/supervisor/supervisor.c:2556] */
-  ram_procmgr_shared_19 = frame (64k) /* procmgr_shared (16x4KiB) [system/supervisor/supervisor.c:1633] */
-  ram_procmgr_shared_20 = frame (4k) /* procmgr_shared [system/supervisor/supervisor.c:1637] */
-  ram_ring_22 = frame (4k) /* ring (1x4KiB) [system/supervisor/supervisor.c:1806] */
-  ram_sentinel_window_3 = frame (8k) /* sentinel_window (2x4KiB) [system/supervisor/supervisor.c:2344] */
-  ram_sentinel_window_4 = frame (8k) /* sentinel_window (2x4KiB) [system/supervisor/supervisor.c:2347] */
-  ram_storage_bt_key_8 = frame (4k) /* storage_bt_key (1x4KiB) [system/supervisor/supervisor.c:2408] */
-  ram_storage_files_window_30 = frame (64k) /* storage_files_window (16x4KiB) [system/supervisor/supervisor.c:2067] */
-  ram_storage_ready_7 = frame (4k) /* storage_ready (1x4KiB) [system/supervisor/supervisor.c:2396] */
-  ram_usb_install_window_29 = frame (68k) /* usb_install_window (17x4KiB) [targets/moto-g-play-2024/fogona_supervisor.h:2701] */
-  ram_usb_status_28 = frame (4k) /* usb_status [targets/moto-g-play-2024/fogona_supervisor.h:2691] */
-  surface_launcher = frame (375k) /* LAUNCHER compositor surface (240x400x4) [system/supervisor/supervisor.c:2947] */
-  surface_watch = frame (375k) /* WATCH compositor surface (240x400x4) [system/supervisor/supervisor.c:2948] */
-  surface_wifi = frame (375k) /* WIFI compositor surface (240x400x4) [system/supervisor/supervisor.c:2951] */
+  ram_p_ep0_2 = frame (4k) /* p_ep0 (1x4KiB) [targets/moto-g-play-2024/fogona_supervisor.h:2413] */
+  ram_p_evt_1 = frame (4k) /* p_evt (1x4KiB) [targets/moto-g-play-2024/fogona_supervisor.h:2412] */
+  ram_passcode_page_18 = frame (4k) /* passcode_page [system/supervisor/supervisor.c:2564] */
+  ram_procmgr_shared_19 = frame (64k) /* procmgr_shared (16x4KiB) [system/supervisor/supervisor.c:1642] */
+  ram_procmgr_shared_20 = frame (4k) /* procmgr_shared [system/supervisor/supervisor.c:1646] */
+  ram_ring_22 = frame (4k) /* ring (1x4KiB) [system/supervisor/supervisor.c:1815] */
+  ram_sentinel_window_3 = frame (8k) /* sentinel_window (2x4KiB) [system/supervisor/supervisor.c:2352] */
+  ram_sentinel_window_4 = frame (8k) /* sentinel_window (2x4KiB) [system/supervisor/supervisor.c:2355] */
+  ram_storage_bt_key_8 = frame (4k) /* storage_bt_key (1x4KiB) [system/supervisor/supervisor.c:2416] */
+  ram_storage_files_window_30 = frame (64k) /* storage_files_window (16x4KiB) [system/supervisor/supervisor.c:2076] */
+  ram_storage_ready_7 = frame (4k) /* storage_ready (1x4KiB) [system/supervisor/supervisor.c:2404] */
+  ram_usb_install_window_29 = frame (68k) /* usb_install_window (17x4KiB) [targets/moto-g-play-2024/fogona_supervisor.h:2761] */
+  ram_usb_status_28 = frame (4k) /* usb_status [targets/moto-g-play-2024/fogona_supervisor.h:2751] */
+  surface_launcher = frame (375k) /* LAUNCHER compositor surface (240x400x4) [system/supervisor/supervisor.c:2955] */
+  surface_watch = frame (375k) /* WATCH compositor surface (240x400x4) [system/supervisor/supervisor.c:2956] */
+  surface_wifi = frame (375k) /* WIFI compositor surface (240x400x4) [system/supervisor/supervisor.c:2959] */
   tk_page_audio = frame (4k) /* Timekeeper shared page (AUDIO) [system/supervisor/timekeeper_thread.h:tk_attach] */
   tk_page_bt = frame (4k) /* Timekeeper shared page (BT) [system/supervisor/timekeeper_thread.h:tk_attach] */
   tk_page_camera = frame (4k) /* Timekeeper shared page (CAMERA) [system/supervisor/timekeeper_thread.h:tk_attach] */
@@ -238,11 +238,11 @@ objects {
   tk_page_worker_radio = frame (4k) /* Timekeeper shared page (WORKER_RADIO) [system/supervisor/timekeeper_thread.h:tk_attach] */
   tk_page_worker_storage = frame (4k) /* Timekeeper shared page (WORKER_STORAGE) [system/supervisor/timekeeper_thread.h:tk_attach] */
   tk_page_worker_touch = frame (4k) /* Timekeeper shared page (WORKER_TOUCH) [system/supervisor/timekeeper_thread.h:tk_attach] */
-  phys_0x46000000_0x200000 = frame (2M, paddr: 0x46000000) /* radio_win@0x46000000+0x200000 [targets/moto-g-play-2024/fogona_supervisor.h:2246] */
-  phys_0x5c000000_0x10000 = frame (64k, paddr: 0x5c000000) /* phys@0x5c000000+0x10000 [targets/moto-g-play-2024/fogona_supervisor.h:2254] */
-  phys_0x5c010000_0x460000 = frame (4480k, paddr: 0x5c010000) /* FG_PA_FB remainder (scanout framebuffer) [0x5c010000..0x5c46ffff] [targets/moto-g-play-2024/fogona_supervisor.h:2784] */
-  phys_0x5c600000_0x470000 = frame (4544k, paddr: 0x5c600000) /* FG_PA_FB1 (scanout framebuffer 1) [0x5c600000..0x5ca6ffff] [targets/moto-g-play-2024/fogona_supervisor.h:2795] */
-  phys_0xaf000000_0x10000 = frame (64k, paddr: 0xaf000000) /* phys@0xaf000000+0x10000 [targets/moto-g-play-2024/fogona_supervisor.h:2807] */
+  phys_0x46000000_0x200000 = frame (2M, paddr: 0x46000000) /* radio_win@0x46000000+0x200000 [targets/moto-g-play-2024/fogona_supervisor.h:2291] */
+  phys_0x5c000000_0x10000 = frame (64k, paddr: 0x5c000000) /* phys@0x5c000000+0x10000 [targets/moto-g-play-2024/fogona_supervisor.h:2299] */
+  phys_0x5c010000_0x460000 = frame (4480k, paddr: 0x5c010000) /* FG_PA_FB remainder (scanout framebuffer) [0x5c010000..0x5c46ffff] [targets/moto-g-play-2024/fogona_supervisor.h:2844] */
+  phys_0x5c600000_0x470000 = frame (4544k, paddr: 0x5c600000) /* FG_PA_FB1 (scanout framebuffer 1) [0x5c600000..0x5ca6ffff] [targets/moto-g-play-2024/fogona_supervisor.h:2855] */
+  phys_0xaf000000_0x10000 = frame (64k, paddr: 0xaf000000) /* phys@0xaf000000+0x10000 [targets/moto-g-play-2024/fogona_supervisor.h:2867] */
   phys_0xc4000000_0x10000 = frame (64k, paddr: 0xc4000000) /* phys@0xc4000000+0x10000 [targets/moto-g-play-2024/fogona_supervisor.h:218] */
   phys_0xc4010000_0x10000 = frame (64k, paddr: 0xc4010000) /* phys@0xc4010000+0x10000 [targets/moto-g-play-2024/fogona_supervisor.h:219] */
   phys_0xc4020000_0x10000 = frame (64k, paddr: 0xc4020000) /* phys@0xc4020000+0x10000 [targets/moto-g-play-2024/fogona_supervisor.h:220] */
@@ -323,42 +323,42 @@ objects {
   phys_0xc5210000_0x10000 = frame (64k, paddr: 0xc5210000) /* phys@0xc5210000+0x10000 [targets/moto-g-play-2024/fogona_supervisor.h:291] */
   phys_0xc5220000_0x1000 = frame (4k, paddr: 0xc5220000) /* phys@0xc5220000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:293] */
   phys_0xc5221000_0x1000 = frame (4k, paddr: 0xc5221000) /* phys@0xc5221000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:295] */
-  phys_0xc5300000_0x1000 = frame (4k, paddr: 0xc5300000) /* report [targets/moto-g-play-2024/fogona_supervisor.h:2397] */
-  phys_0xc5400000_0x100000 = frame (1M, paddr: 0xc5400000) /* staged [targets/moto-g-play-2024/fogona_supervisor.h:2398] */
-  phys_0xc5500000_0x100000 = frame (1M, paddr: 0xc5500000) /* previous [targets/moto-g-play-2024/fogona_supervisor.h:2399] */
-  phys_0xc5600000_0x100000 = frame (1M, paddr: 0xc5600000) /* inbox [targets/moto-g-play-2024/fogona_supervisor.h:2400] */
-  phys_0xc5700000_0x100000 = frame (1M, paddr: 0xc5700000) /* local_catalog [targets/moto-g-play-2024/fogona_supervisor.h:2401] */
-  phys_0xc5800000_0x100000 = frame (1M, paddr: 0xc5800000) /* new_catalog [targets/moto-g-play-2024/fogona_supervisor.h:2402] */
-  phys_0xc5c01000_0x200000 = frame (2M, paddr: 0xc5c01000) /* radio_win@0xc5c01000+0x200000 [targets/moto-g-play-2024/fogona_supervisor.h:2414] */
-  phys_0xc6600000_0x200000 = frame (2M, paddr: 0xc6600000) /* radio_win@0xc6600000+0x200000 [targets/moto-g-play-2024/fogona_supervisor.h:2415] */
-  phys_0xc6802000_0x1000 = frame (4k, paddr: 0xc6802000) /* radio_win@0xc6802000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2416] */
-  phys_0xc6940000_0x40000 = frame (256k, paddr: 0xc6940000) /* radio_win@0xc6940000+0x40000 [targets/moto-g-play-2024/fogona_supervisor.h:2423] */
-  phys_0xc6980000_0x80000 = frame (512k, paddr: 0xc6980000) /* radio_win@0xc6980000+0x80000 [targets/moto-g-play-2024/fogona_supervisor.h:2425] */
-  phys_0xc6a00000_0x520000 = frame (5248k, paddr: 0xc6a00000) /* radio_win@0xc6a00000+0x520000 [targets/moto-g-play-2024/fogona_supervisor.h:2431] */
-  phys_0xc6f20000_0xe0000 = frame (896k, paddr: 0xc6f20000) /* radio_win@0xc6f20000+0xe0000 [targets/moto-g-play-2024/fogona_supervisor.h:2432] */
-  phys_0xc7000000_0x800000 = frame (8M, paddr: 0xc7000000) /* radio_win@0xc7000000+0x800000 [targets/moto-g-play-2024/fogona_supervisor.h:2433] */
-  phys_0xd0000000_0x6000000 = frame (96M, paddr: 0xd0000000) /* FG_PA_APPS (/apps initfs) [0xd0000000..0xd5ffffff] [targets/moto-g-play-2024/fogona_supervisor.h:2713] */
-  phys_0xd6000000_0x800000 = frame (8M, paddr: 0xd6000000) /* open_surface[0] (8 MiB) [targets/moto-g-play-2024/fogona_supervisor.h:2723] */
-  phys_0xd6800000_0x800000 = frame (8M, paddr: 0xd6800000) /* open_surface[1] (8 MiB) [targets/moto-g-play-2024/fogona_supervisor.h:2724] */
+  phys_0xc5300000_0x1000 = frame (4k, paddr: 0xc5300000) /* report [targets/moto-g-play-2024/fogona_supervisor.h:2457] */
+  phys_0xc5400000_0x100000 = frame (1M, paddr: 0xc5400000) /* staged [targets/moto-g-play-2024/fogona_supervisor.h:2458] */
+  phys_0xc5500000_0x100000 = frame (1M, paddr: 0xc5500000) /* previous [targets/moto-g-play-2024/fogona_supervisor.h:2459] */
+  phys_0xc5600000_0x100000 = frame (1M, paddr: 0xc5600000) /* inbox [targets/moto-g-play-2024/fogona_supervisor.h:2460] */
+  phys_0xc5700000_0x100000 = frame (1M, paddr: 0xc5700000) /* local_catalog [targets/moto-g-play-2024/fogona_supervisor.h:2461] */
+  phys_0xc5800000_0x100000 = frame (1M, paddr: 0xc5800000) /* new_catalog [targets/moto-g-play-2024/fogona_supervisor.h:2462] */
+  phys_0xc5c01000_0x200000 = frame (2M, paddr: 0xc5c01000) /* radio_win@0xc5c01000+0x200000 [targets/moto-g-play-2024/fogona_supervisor.h:2474] */
+  phys_0xc6600000_0x200000 = frame (2M, paddr: 0xc6600000) /* radio_win@0xc6600000+0x200000 [targets/moto-g-play-2024/fogona_supervisor.h:2475] */
+  phys_0xc6802000_0x1000 = frame (4k, paddr: 0xc6802000) /* radio_win@0xc6802000+0x1000 [targets/moto-g-play-2024/fogona_supervisor.h:2476] */
+  phys_0xc6940000_0x40000 = frame (256k, paddr: 0xc6940000) /* radio_win@0xc6940000+0x40000 [targets/moto-g-play-2024/fogona_supervisor.h:2483] */
+  phys_0xc6980000_0x80000 = frame (512k, paddr: 0xc6980000) /* radio_win@0xc6980000+0x80000 [targets/moto-g-play-2024/fogona_supervisor.h:2485] */
+  phys_0xc6a00000_0x520000 = frame (5248k, paddr: 0xc6a00000) /* radio_win@0xc6a00000+0x520000 [targets/moto-g-play-2024/fogona_supervisor.h:2491] */
+  phys_0xc6f20000_0xe0000 = frame (896k, paddr: 0xc6f20000) /* radio_win@0xc6f20000+0xe0000 [targets/moto-g-play-2024/fogona_supervisor.h:2492] */
+  phys_0xc7000000_0x800000 = frame (8M, paddr: 0xc7000000) /* radio_win@0xc7000000+0x800000 [targets/moto-g-play-2024/fogona_supervisor.h:2493] */
+  phys_0xd0000000_0x6000000 = frame (96M, paddr: 0xd0000000) /* FG_PA_APPS (/apps initfs) [0xd0000000..0xd5ffffff] [targets/moto-g-play-2024/fogona_supervisor.h:2773] */
+  phys_0xd6000000_0x800000 = frame (8M, paddr: 0xd6000000) /* open_surface[0] (8 MiB) [targets/moto-g-play-2024/fogona_supervisor.h:2783] */
+  phys_0xd6800000_0x800000 = frame (8M, paddr: 0xd6800000) /* open_surface[1] (8 MiB) [targets/moto-g-play-2024/fogona_supervisor.h:2784] */
   phys_0xf0000000_0x200000 = frame (2M, paddr: 0xf0000000) /* camera_frame@0xf0000000 (2 MiB) [system/supervisor/supervisor.c:camera_frames] */
   phys_0xf0200000_0x200000 = frame (2M, paddr: 0xf0200000) /* camera_frame@0xf0200000 (2 MiB) [system/supervisor/supervisor.c:camera_frames] */
-  phys_0xf0400000_0x200000 = frame (2M, paddr: 0xf0400000) /* camera_dma[0]@0xf0400000 (2 MiB) [targets/moto-g-play-2024/fogona_supervisor.h:2732] */
-  phys_0xf0600000_0x200000 = frame (2M, paddr: 0xf0600000) /* camera_dma[1]@0xf0600000 (2 MiB) [targets/moto-g-play-2024/fogona_supervisor.h:2732] */
-  phys_0xf0800000_0x200000 = frame (2M, paddr: 0xf0800000) /* camera_dma[2]@0xf0800000 (2 MiB) [targets/moto-g-play-2024/fogona_supervisor.h:2732] */
-  phys_0xf0a00000_0x200000 = frame (2M, paddr: 0xf0a00000) /* camera_dma[3]@0xf0a00000 (2 MiB) [targets/moto-g-play-2024/fogona_supervisor.h:2732] */
-  phys_0xf0c00000_0x200000 = frame (2M, paddr: 0xf0c00000) /* camera_dma[4]@0xf0c00000 (2 MiB) [targets/moto-g-play-2024/fogona_supervisor.h:2732] */
-  phys_0xf0e00000_0x200000 = frame (2M, paddr: 0xf0e00000) /* camera_dma[5]@0xf0e00000 (2 MiB) [targets/moto-g-play-2024/fogona_supervisor.h:2732] */
-  phys_0xf1000000_0x3f000 = frame (252k, paddr: 0xf1000000) /* GPU DRAM [0xf1000000..0xf103efff] [targets/moto-g-play-2024/fogona_supervisor.h:2833] */
-  phys_0xf103f000_0x1000 = frame (4k, paddr: 0xf103f000) /* FG_PA_GPU_HANDOFF [targets/moto-g-play-2024/fogona_supervisor.h:2833] */
-  phys_0xf1040000_0x1c0000 = frame (1792k, paddr: 0xf1040000) /* GPU DRAM [0xf1040000..0xf11fffff] [targets/moto-g-play-2024/fogona_supervisor.h:2844] */
-  phys_0xf1200000_0xe00000 = frame (14M, paddr: 0xf1200000) /* GPU DRAM [0xf1200000..0xf1ffffff] [targets/moto-g-play-2024/fogona_supervisor.h:2846] */
-  phys_0xf2000000_0x400000 = frame (4M, paddr: 0xf2000000) /* fp_win@0xf2000000+0x400000 [targets/moto-g-play-2024/fogona_supervisor.h:2862] */
-  phys_0xf2400000_0x800000 = frame (8M, paddr: 0xf2400000) /* fp_win@0xf2400000+0x800000 [targets/moto-g-play-2024/fogona_supervisor.h:2864] */
-  phys_0xf2c00000_0x1400000 = frame (20M, paddr: 0xf2c00000) /* GPU DRAM [0xf2c00000..0xf3ffffff] [targets/moto-g-play-2024/fogona_supervisor.h:2880] */
+  phys_0xf0400000_0x200000 = frame (2M, paddr: 0xf0400000) /* camera_dma[0]@0xf0400000 (2 MiB) [targets/moto-g-play-2024/fogona_supervisor.h:2792] */
+  phys_0xf0600000_0x200000 = frame (2M, paddr: 0xf0600000) /* camera_dma[1]@0xf0600000 (2 MiB) [targets/moto-g-play-2024/fogona_supervisor.h:2792] */
+  phys_0xf0800000_0x200000 = frame (2M, paddr: 0xf0800000) /* camera_dma[2]@0xf0800000 (2 MiB) [targets/moto-g-play-2024/fogona_supervisor.h:2792] */
+  phys_0xf0a00000_0x200000 = frame (2M, paddr: 0xf0a00000) /* camera_dma[3]@0xf0a00000 (2 MiB) [targets/moto-g-play-2024/fogona_supervisor.h:2792] */
+  phys_0xf0c00000_0x200000 = frame (2M, paddr: 0xf0c00000) /* camera_dma[4]@0xf0c00000 (2 MiB) [targets/moto-g-play-2024/fogona_supervisor.h:2792] */
+  phys_0xf0e00000_0x200000 = frame (2M, paddr: 0xf0e00000) /* camera_dma[5]@0xf0e00000 (2 MiB) [targets/moto-g-play-2024/fogona_supervisor.h:2792] */
+  phys_0xf1000000_0x3f000 = frame (252k, paddr: 0xf1000000) /* GPU DRAM [0xf1000000..0xf103efff] [targets/moto-g-play-2024/fogona_supervisor.h:2893] */
+  phys_0xf103f000_0x1000 = frame (4k, paddr: 0xf103f000) /* FG_PA_GPU_HANDOFF [targets/moto-g-play-2024/fogona_supervisor.h:2893] */
+  phys_0xf1040000_0x1c0000 = frame (1792k, paddr: 0xf1040000) /* GPU DRAM [0xf1040000..0xf11fffff] [targets/moto-g-play-2024/fogona_supervisor.h:2904] */
+  phys_0xf1200000_0xe00000 = frame (14M, paddr: 0xf1200000) /* GPU DRAM [0xf1200000..0xf1ffffff] [targets/moto-g-play-2024/fogona_supervisor.h:2906] */
+  phys_0xf2000000_0x400000 = frame (4M, paddr: 0xf2000000) /* fp_win@0xf2000000+0x400000 [targets/moto-g-play-2024/fogona_supervisor.h:2922] */
+  phys_0xf2400000_0x800000 = frame (8M, paddr: 0xf2400000) /* fp_win@0xf2400000+0x800000 [targets/moto-g-play-2024/fogona_supervisor.h:2924] */
+  phys_0xf2c00000_0x1400000 = frame (20M, paddr: 0xf2c00000) /* GPU DRAM [0xf2c00000..0xf3ffffff] [targets/moto-g-play-2024/fogona_supervisor.h:2940] */
   irq_18 = irq /* Generic timer PPI IRQ 18 [system/supervisor/timekeeper_thread.h:timekeeper_start] */
-  ntfn_display = notification /* Display bound notification (display_note) [system/supervisor/supervisor.c:2561] */
-  ntfn_gpu_note_10 = notification /* gpu_note notification [system/supervisor/supervisor.c:2443] */
-  ntfn_notification_23 = notification /* notification notification [system/supervisor/supervisor.c:1824] */
+  ntfn_display = notification /* Display bound notification (display_note) [system/supervisor/supervisor.c:2569] */
+  ntfn_gpu_note_10 = notification /* gpu_note notification [system/supervisor/supervisor.c:2451] */
+  ntfn_notification_23 = notification /* notification notification [system/supervisor/supervisor.c:1833] */
   ntfn_tk = notification /* Timekeeper central notification [system/supervisor/timekeeper_thread.h:timekeeper_start] */
   ntfn_tk_audio = notification /* Timekeeper wait notification (AUDIO) [system/supervisor/timekeeper_thread.h:tk_attach] */
   ntfn_tk_bt = notification /* Timekeeper wait notification (BT) [system/supervisor/timekeeper_thread.h:tk_attach] */
@@ -379,78 +379,78 @@ objects {
   ntfn_tk_worker_radio = notification /* Timekeeper wait notification (WORKER_RADIO) [system/supervisor/timekeeper_thread.h:tk_attach] */
   ntfn_tk_worker_storage = notification /* Timekeeper wait notification (WORKER_STORAGE) [system/supervisor/timekeeper_thread.h:tk_attach] */
   ntfn_tk_worker_touch = notification /* Timekeeper wait notification (WORKER_TOUCH) [system/supervisor/timekeeper_thread.h:tk_attach] */
-  ntfn_wake_21 = notification /* wake notification [system/supervisor/supervisor.c:1770] */
-  ntfn_worker_display = notification /* Worker wake notification (DISPLAY) [system/supervisor/supervisor.c:1374] */
-  ntfn_worker_packages = notification /* Worker wake notification (PACKAGES) [system/supervisor/supervisor.c:1374] */
-  ntfn_worker_power = notification /* Worker wake notification (POWER) [system/supervisor/supervisor.c:1374] */
-  ntfn_worker_radio = notification /* Worker wake notification (RADIO) [system/supervisor/supervisor.c:1374] */
-  ntfn_worker_storage = notification /* Worker wake notification (STORAGE) [system/supervisor/supervisor.c:1374] */
-  ntfn_worker_touch = notification /* Worker wake notification (TOUCH) [system/supervisor/supervisor.c:1374] */
+  ntfn_wake_21 = notification /* wake notification [system/supervisor/supervisor.c:1779] */
+  ntfn_worker_display = notification /* Worker wake notification (DISPLAY) [system/supervisor/supervisor.c:1383] */
+  ntfn_worker_packages = notification /* Worker wake notification (PACKAGES) [system/supervisor/supervisor.c:1383] */
+  ntfn_worker_power = notification /* Worker wake notification (POWER) [system/supervisor/supervisor.c:1383] */
+  ntfn_worker_radio = notification /* Worker wake notification (RADIO) [system/supervisor/supervisor.c:1383] */
+  ntfn_worker_storage = notification /* Worker wake notification (STORAGE) [system/supervisor/supervisor.c:1383] */
+  ntfn_worker_touch = notification /* Worker wake notification (TOUCH) [system/supervisor/supervisor.c:1383] */
   smc_root = smc /* platform SMC capability */ /* seL4_CapSMC [seL4_BootInfo] */
-  tcb_audio = tcb /* AUDIO TCB [system/supervisor/supervisor.c:2483] */
-  tcb_bt = tcb /* BT TCB [system/supervisor/supervisor.c:2373] */
-  tcb_camera = tcb /* CAMERA TCB [system/supervisor/supervisor.c:2509] */
-  tcb_display = tcb /* DISPLAY TCB [system/supervisor/supervisor.c:2323] */
-  tcb_files = tcb /* FILES TCB [system/supervisor/supervisor.c:2417] */
-  tcb_fingerprint = tcb /* FINGERPRINT TCB [system/supervisor/supervisor.c:2518] */
-  tcb_gpu = tcb /* GPU TCB [system/supervisor/supervisor.c:2438] */
-  tcb_launcher = tcb /* LAUNCHER TCB [system/supervisor/supervisor.c:2323] */
-  tcb_net = tcb /* NET TCB [system/supervisor/supervisor.c:2356] */
+  tcb_audio = tcb /* AUDIO TCB [system/supervisor/supervisor.c:2491] */
+  tcb_bt = tcb /* BT TCB [system/supervisor/supervisor.c:2381] */
+  tcb_camera = tcb /* CAMERA TCB [system/supervisor/supervisor.c:2517] */
+  tcb_display = tcb /* DISPLAY TCB [system/supervisor/supervisor.c:2331] */
+  tcb_files = tcb /* FILES TCB [system/supervisor/supervisor.c:2425] */
+  tcb_fingerprint = tcb /* FINGERPRINT TCB [system/supervisor/supervisor.c:2526] */
+  tcb_gpu = tcb /* GPU TCB [system/supervisor/supervisor.c:2446] */
+  tcb_launcher = tcb /* LAUNCHER TCB [system/supervisor/supervisor.c:2331] */
+  tcb_net = tcb /* NET TCB [system/supervisor/supervisor.c:2364] */
   tcb_open_app = tcb /* OPEN_APP dynamic TCB [system/procmgr/server.rs (dynamic runtime model)] */
-  tcb_open_rt = tcb /* OPEN_RT TCB [system/supervisor/supervisor.c:2330] */
-  tcb_packages = tcb /* PACKAGES TCB [system/supervisor/supervisor.c:2323] */
-  tcb_power = tcb /* POWER TCB [system/supervisor/supervisor.c:2323] */
-  tcb_procmgr = tcb /* PROCMGR TCB [system/supervisor/supervisor.c:2332] */
-  tcb_radio = tcb /* RADIO TCB [system/supervisor/supervisor.c:2323] */
-  tcb_runtime = tcb /* RUNTIME TCB [system/supervisor/supervisor.c:2323] */
-  tcb_sentinel = tcb /* SENTINEL TCB [system/supervisor/supervisor.c:2335] */
-  tcb_storage = tcb /* STORAGE TCB [system/supervisor/supervisor.c:2323] */
+  tcb_open_rt = tcb /* OPEN_RT TCB [system/supervisor/supervisor.c:2338] */
+  tcb_packages = tcb /* PACKAGES TCB [system/supervisor/supervisor.c:2331] */
+  tcb_power = tcb /* POWER TCB [system/supervisor/supervisor.c:2331] */
+  tcb_procmgr = tcb /* PROCMGR TCB [system/supervisor/supervisor.c:2340] */
+  tcb_radio = tcb /* RADIO TCB [system/supervisor/supervisor.c:2331] */
+  tcb_runtime = tcb /* RUNTIME TCB [system/supervisor/supervisor.c:2331] */
+  tcb_sentinel = tcb /* SENTINEL TCB [system/supervisor/supervisor.c:2343] */
+  tcb_storage = tcb /* STORAGE TCB [system/supervisor/supervisor.c:2331] */
   tcb_supervisor = tcb /* SUPERVISOR TCB [bootstrap] */
-  tcb_touch = tcb /* TOUCH TCB [system/supervisor/supervisor.c:2323] */
-  tcb_watch = tcb /* WATCH TCB [system/supervisor/supervisor.c:2323] */
-  tcb_wifi = tcb /* WIFI TCB [system/supervisor/supervisor.c:2323] */
-  tcb_worker_display = tcb /* WORKER_DISPLAY TCB [system/supervisor/supervisor.c:1374] */
-  tcb_worker_packages = tcb /* WORKER_PACKAGES TCB [system/supervisor/supervisor.c:1374] */
-  tcb_worker_power = tcb /* WORKER_POWER TCB [system/supervisor/supervisor.c:1374] */
-  tcb_worker_radio = tcb /* WORKER_RADIO TCB [system/supervisor/supervisor.c:1374] */
-  tcb_worker_storage = tcb /* WORKER_STORAGE TCB [system/supervisor/supervisor.c:1374] */
-  tcb_worker_touch = tcb /* WORKER_TOUCH TCB [system/supervisor/supervisor.c:1374] */
-  ut_kernel_memory_24 = ut (26 bits) /* kernel_memory RAM untyped (2^26) [system/supervisor/supervisor.c:1870] */
-  ut_own_kernel_25 = ut (20 bits) /* own_kernel RAM untyped (2^20) [system/supervisor/supervisor.c:1897] */
-  phys_0x80000000_0x20000000 = ut (29 bits, paddr: 0x80000000) /* fg_pool[1] (512 MiB) [targets/moto-g-play-2024/fogona_supervisor.h:2665] */
-  phys_0xc8000000_0x8000000 = ut (27 bits, paddr: 0xc8000000) /* fg_pool[2] (128 MiB) [targets/moto-g-play-2024/fogona_supervisor.h:2666] */
-  phys_0xd8000000_0x8000000 = ut (27 bits, paddr: 0xd8000000) /* fg_pool[3] (128 MiB) [targets/moto-g-play-2024/fogona_supervisor.h:2667] */
-  phys_0xe0000000_0x10000000 = ut (28 bits, paddr: 0xe0000000) /* fg_pool[0] (256 MiB) [targets/moto-g-play-2024/fogona_supervisor.h:2664] */
-  phys_0x100000000_0x20000000 = ut (29 bits, paddr: 0x100000000) /* fg_pool[4] (512 MiB) [targets/moto-g-play-2024/fogona_supervisor.h:2668] */
-  phys_0x120000000_0x20000000 = ut (29 bits, paddr: 0x120000000) /* fg_pool[5] (512 MiB) [targets/moto-g-play-2024/fogona_supervisor.h:2669] */
-  vspace_audio = pgd /* AUDIO VSpace [system/supervisor/supervisor.c:2483] */
-  vspace_bt = pgd /* BT VSpace [system/supervisor/supervisor.c:2373] */
-  vspace_camera = pgd /* CAMERA VSpace [system/supervisor/supervisor.c:2509] */
-  vspace_display = pgd /* DISPLAY VSpace [system/supervisor/supervisor.c:2323] */
-  vspace_files = pgd /* FILES VSpace [system/supervisor/supervisor.c:2417] */
-  vspace_fingerprint = pgd /* FINGERPRINT VSpace [system/supervisor/supervisor.c:2518] */
-  vspace_gpu = pgd /* GPU VSpace [system/supervisor/supervisor.c:2438] */
-  vspace_launcher = pgd /* LAUNCHER VSpace [system/supervisor/supervisor.c:2323] */
-  vspace_net = pgd /* NET VSpace [system/supervisor/supervisor.c:2356] */
+  tcb_touch = tcb /* TOUCH TCB [system/supervisor/supervisor.c:2331] */
+  tcb_watch = tcb /* WATCH TCB [system/supervisor/supervisor.c:2331] */
+  tcb_wifi = tcb /* WIFI TCB [system/supervisor/supervisor.c:2331] */
+  tcb_worker_display = tcb /* WORKER_DISPLAY TCB [system/supervisor/supervisor.c:1383] */
+  tcb_worker_packages = tcb /* WORKER_PACKAGES TCB [system/supervisor/supervisor.c:1383] */
+  tcb_worker_power = tcb /* WORKER_POWER TCB [system/supervisor/supervisor.c:1383] */
+  tcb_worker_radio = tcb /* WORKER_RADIO TCB [system/supervisor/supervisor.c:1383] */
+  tcb_worker_storage = tcb /* WORKER_STORAGE TCB [system/supervisor/supervisor.c:1383] */
+  tcb_worker_touch = tcb /* WORKER_TOUCH TCB [system/supervisor/supervisor.c:1383] */
+  ut_kernel_memory_24 = ut (26 bits) /* kernel_memory RAM untyped (2^26) [system/supervisor/supervisor.c:1879] */
+  ut_own_kernel_25 = ut (20 bits) /* own_kernel RAM untyped (2^20) [system/supervisor/supervisor.c:1906] */
+  phys_0x80000000_0x20000000 = ut (29 bits, paddr: 0x80000000) /* fg_pool[1] (512 MiB) [targets/moto-g-play-2024/fogona_supervisor.h:2725] */
+  phys_0xc8000000_0x8000000 = ut (27 bits, paddr: 0xc8000000) /* fg_pool[2] (128 MiB) [targets/moto-g-play-2024/fogona_supervisor.h:2726] */
+  phys_0xd8000000_0x8000000 = ut (27 bits, paddr: 0xd8000000) /* fg_pool[3] (128 MiB) [targets/moto-g-play-2024/fogona_supervisor.h:2727] */
+  phys_0xe0000000_0x10000000 = ut (28 bits, paddr: 0xe0000000) /* fg_pool[0] (256 MiB) [targets/moto-g-play-2024/fogona_supervisor.h:2724] */
+  phys_0x100000000_0x20000000 = ut (29 bits, paddr: 0x100000000) /* fg_pool[4] (512 MiB) [targets/moto-g-play-2024/fogona_supervisor.h:2728] */
+  phys_0x120000000_0x20000000 = ut (29 bits, paddr: 0x120000000) /* fg_pool[5] (512 MiB) [targets/moto-g-play-2024/fogona_supervisor.h:2729] */
+  vspace_audio = pgd /* AUDIO VSpace [system/supervisor/supervisor.c:2491] */
+  vspace_bt = pgd /* BT VSpace [system/supervisor/supervisor.c:2381] */
+  vspace_camera = pgd /* CAMERA VSpace [system/supervisor/supervisor.c:2517] */
+  vspace_display = pgd /* DISPLAY VSpace [system/supervisor/supervisor.c:2331] */
+  vspace_files = pgd /* FILES VSpace [system/supervisor/supervisor.c:2425] */
+  vspace_fingerprint = pgd /* FINGERPRINT VSpace [system/supervisor/supervisor.c:2526] */
+  vspace_gpu = pgd /* GPU VSpace [system/supervisor/supervisor.c:2446] */
+  vspace_launcher = pgd /* LAUNCHER VSpace [system/supervisor/supervisor.c:2331] */
+  vspace_net = pgd /* NET VSpace [system/supervisor/supervisor.c:2364] */
   vspace_open_app = pgd /* OPEN_APP dynamic VSpace [system/procmgr/server.rs (dynamic runtime model)] */
-  vspace_open_rt = pgd /* OPEN_RT VSpace [system/supervisor/supervisor.c:2330] */
-  vspace_packages = pgd /* PACKAGES VSpace [system/supervisor/supervisor.c:2323] */
-  vspace_power = pgd /* POWER VSpace [system/supervisor/supervisor.c:2323] */
-  vspace_procmgr = pgd /* PROCMGR VSpace [system/supervisor/supervisor.c:2332] */
-  vspace_radio = pgd /* RADIO VSpace [system/supervisor/supervisor.c:2323] */
-  vspace_runtime = pgd /* RUNTIME VSpace [system/supervisor/supervisor.c:2323] */
-  vspace_sentinel = pgd /* SENTINEL VSpace [system/supervisor/supervisor.c:2335] */
-  vspace_storage = pgd /* STORAGE VSpace [system/supervisor/supervisor.c:2323] */
+  vspace_open_rt = pgd /* OPEN_RT VSpace [system/supervisor/supervisor.c:2338] */
+  vspace_packages = pgd /* PACKAGES VSpace [system/supervisor/supervisor.c:2331] */
+  vspace_power = pgd /* POWER VSpace [system/supervisor/supervisor.c:2331] */
+  vspace_procmgr = pgd /* PROCMGR VSpace [system/supervisor/supervisor.c:2340] */
+  vspace_radio = pgd /* RADIO VSpace [system/supervisor/supervisor.c:2331] */
+  vspace_runtime = pgd /* RUNTIME VSpace [system/supervisor/supervisor.c:2331] */
+  vspace_sentinel = pgd /* SENTINEL VSpace [system/supervisor/supervisor.c:2343] */
+  vspace_storage = pgd /* STORAGE VSpace [system/supervisor/supervisor.c:2331] */
   vspace_supervisor = pgd /* SUPERVISOR VSpace [bootstrap] */
-  vspace_touch = pgd /* TOUCH VSpace [system/supervisor/supervisor.c:2323] */
-  vspace_watch = pgd /* WATCH VSpace [system/supervisor/supervisor.c:2323] */
-  vspace_wifi = pgd /* WIFI VSpace [system/supervisor/supervisor.c:2323] */
-  vspace_worker_display = pgd /* WORKER_DISPLAY VSpace [system/supervisor/supervisor.c:1374] */
-  vspace_worker_packages = pgd /* WORKER_PACKAGES VSpace [system/supervisor/supervisor.c:1374] */
-  vspace_worker_power = pgd /* WORKER_POWER VSpace [system/supervisor/supervisor.c:1374] */
-  vspace_worker_radio = pgd /* WORKER_RADIO VSpace [system/supervisor/supervisor.c:1374] */
-  vspace_worker_storage = pgd /* WORKER_STORAGE VSpace [system/supervisor/supervisor.c:1374] */
-  vspace_worker_touch = pgd /* WORKER_TOUCH VSpace [system/supervisor/supervisor.c:1374] */
+  vspace_touch = pgd /* TOUCH VSpace [system/supervisor/supervisor.c:2331] */
+  vspace_watch = pgd /* WATCH VSpace [system/supervisor/supervisor.c:2331] */
+  vspace_wifi = pgd /* WIFI VSpace [system/supervisor/supervisor.c:2331] */
+  vspace_worker_display = pgd /* WORKER_DISPLAY VSpace [system/supervisor/supervisor.c:1383] */
+  vspace_worker_packages = pgd /* WORKER_PACKAGES VSpace [system/supervisor/supervisor.c:1383] */
+  vspace_worker_power = pgd /* WORKER_POWER VSpace [system/supervisor/supervisor.c:1383] */
+  vspace_worker_radio = pgd /* WORKER_RADIO VSpace [system/supervisor/supervisor.c:1383] */
+  vspace_worker_storage = pgd /* WORKER_STORAGE VSpace [system/supervisor/supervisor.c:1383] */
+  vspace_worker_touch = pgd /* WORKER_TOUCH VSpace [system/supervisor/supervisor.c:1383] */
 }
 
 caps {
@@ -467,7 +467,7 @@ caps {
   cnode_supervisor {
     0x100: asid_pool_init (R, W, G, GReply) /* seL4_BootInfo */
     0x101: smc_root (R, W, G, GReply) /* seL4_BootInfo */
-    0x102: ep_life (R) /* system/supervisor/supervisor.c:2319 */
+    0x102: ep_life (R) /* system/supervisor/supervisor.c:2327 */
     0x103: ntfn_tk (R, W, G, GReply) /* system/supervisor/timekeeper_thread.h:timekeeper_start */
     0x104: irq_18 (R, W, G, GReply) /* system/supervisor/timekeeper_thread.h:timekeeper_start */
     0x105: ntfn_wake_21 (W, badge: 0x8000000) /* system/supervisor/timekeeper_thread.h:timekeeper_open */
@@ -495,13 +495,13 @@ caps {
   }
 
   vspace_supervisor {
-    0x07400000: lane_touch (R, W, cached, xn) /* system/supervisor/supervisor.c:1374 */
-    0x07401000: lane_display (R, W, cached, xn) /* system/supervisor/supervisor.c:1374 */
-    0x07402000: lane_storage (R, W, cached, xn) /* system/supervisor/supervisor.c:1374 */
-    0x07403000: lane_radio (R, W, cached, xn) /* system/supervisor/supervisor.c:1374 */
-    0x07404000: lane_power (R, W, cached, xn) /* system/supervisor/supervisor.c:1374 */
-    0x07405000: lane_packages (R, W, cached, xn) /* system/supervisor/supervisor.c:1374 */
-    0x07480000: ram_storage_ready_7 (R, cached, xn) /* system/supervisor/supervisor.c:2398 */
+    0x07400000: lane_touch (R, W, cached, xn) /* system/supervisor/supervisor.c:1383 */
+    0x07401000: lane_display (R, W, cached, xn) /* system/supervisor/supervisor.c:1383 */
+    0x07402000: lane_storage (R, W, cached, xn) /* system/supervisor/supervisor.c:1383 */
+    0x07403000: lane_radio (R, W, cached, xn) /* system/supervisor/supervisor.c:1383 */
+    0x07404000: lane_power (R, W, cached, xn) /* system/supervisor/supervisor.c:1383 */
+    0x07405000: lane_packages (R, W, cached, xn) /* system/supervisor/supervisor.c:1383 */
+    0x07480000: ram_storage_ready_7 (R, cached, xn) /* system/supervisor/supervisor.c:2406 */
     0x07481000: tk_page_launcher (R, W, cached, xn) /* system/supervisor/timekeeper_thread.h:tk_attach */
     0x07482000: tk_page_watch (R, W, cached, xn) /* system/supervisor/timekeeper_thread.h:tk_attach */
     0x07483000: tk_page_runtime (R, W, cached, xn) /* system/supervisor/timekeeper_thread.h:tk_attach */
@@ -522,54 +522,54 @@ caps {
     0x07497000: tk_page_bt (R, W, cached, xn) /* system/supervisor/timekeeper_thread.h:tk_attach */
     0x07498000: tk_page_open_rt (R, W, cached, xn) /* system/supervisor/timekeeper_thread.h:tk_attach */
     0x07499000: tk_page_camera (R, W, cached, xn) /* system/supervisor/timekeeper_thread.h:tk_attach */
-    0x09100000: phys_0xc5300000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2397 */
-    0x09400000: phys_0xc5400000_0x100000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2398 */
-    0x09500000: phys_0xc5500000_0x100000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2399 */
-    0x09600000: phys_0xc5600000_0x100000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2400 */
-    0x09700000: phys_0xc5700000_0x100000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2401 */
-    0x09800000: phys_0xc5800000_0x100000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2402 */
+    0x09100000: phys_0xc5300000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2457 */
+    0x09400000: phys_0xc5400000_0x100000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2458 */
+    0x09500000: phys_0xc5500000_0x100000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2459 */
+    0x09600000: phys_0xc5600000_0x100000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2460 */
+    0x09700000: phys_0xc5700000_0x100000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2461 */
+    0x09800000: phys_0xc5800000_0x100000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2462 */
     0x0a003000: phys_0xc5005000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:275 */
     0x0b003000: phys_0xc5203000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:283 */
-    0x0e000000: mmio_0x04e0c000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2293 */
-    0x0e001000: mmio_0x04e0d000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2294 */
-    0x0e002000: mmio_0x04ef8000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2295 */
-    0x0e003000: mmio_0x0c125000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2346 */
-    0x0e004000: ram_p_evt_1 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2365 */
-    0x0e005000: ram_p_ep0_2 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2366 */
-    0x0e006000: mmio_0x0141a000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2281 */
-    0x0e007000: ram_usb_status_28 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2692 */
-    0x0e008000: mmio_0x0141c000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2282 */
-    0x0e009000: mmio_0x0141d000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2283 */
-    0x0e00a000: mmio_0x0149f000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2289 */
-    0x0e00b000: mmio_0x01613000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2290 */
-    0x0e00c000: ram_gauge_26 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2676 */
-    0x0e00d000: ram_accel_page_27 (R, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2687 */
-    0x0e00e000: ram_fp_shared_16 (R, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2205 */
-    0x0e00f000: ram_fp_shared_15 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2206 */
-    0x0e010000: phys_0xc5220000_0x1000 (R, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2634 */
-    0x0e011000: phys_0xc5006000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2641 */
-    0x0e020000: phys_0xaf000000_0x10000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2807 */
-    0x0e060000: mmio_0x0f017000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2356 */
-    0x0e070000: mmio_0x0f521000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2239 */
-    0x0e071000: mmio_0x0f523000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2240 */
-    0x0e072000: mmio_0x04410000_0x1000 (R, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2270 */
-    0x0e073000: mmio_0x04411000_0x1000 (R, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2271 */
-    0x0e074000: phys_0xf103f000_0x1000 (R, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2839 */
-    0x0e075000: mmio_0x05e01000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2325 */
-    0x0e076000: mmio_0x05e02000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2325 */
-    0x0e077000: mmio_0x05e05000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2325 */
-    0x0e078000: mmio_0x05e00000_0x1000 (R, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2563 */
-    0x0e079000: mmio_0x05e6b000_0x1000 (R, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2563 */
-    0x0e07a000: mmio_0x0c643000_0x1000 (R, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2350 */
-    0x0e07b000: ram_disp_status_31 (R, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2771 */
-    0x0e07c000: ram_ring_22 (R, W, cached, xn) /* system/supervisor/supervisor.c:1815 */
-    0x0e07d000: mmio_0x00550000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2532 */
-    0x0e07e000: mmio_0x05e25000_0x1000 (R, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2563 */
-    0x0e100000: ram_usb_install_window_29 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2702 */
-    0x0e200000: phys_0x5c600000_0x470000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2795 */
-    0x0e800000: phys_0x5c000000_0x10000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2254 */
-    0x0e810000: phys_0x5c010000_0x460000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2784 */
-    0xc6802000: phys_0xc6802000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2416 */
+    0x0e000000: mmio_0x04e0c000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2342 */
+    0x0e001000: mmio_0x04e0d000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2343 */
+    0x0e002000: mmio_0x04ef8000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2344 */
+    0x0e003000: mmio_0x0c125000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2395 */
+    0x0e004000: ram_p_evt_1 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2414 */
+    0x0e005000: ram_p_ep0_2 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2415 */
+    0x0e006000: mmio_0x0141a000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2326 */
+    0x0e007000: ram_usb_status_28 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2752 */
+    0x0e008000: mmio_0x0141c000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2327 */
+    0x0e009000: mmio_0x0141d000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2328 */
+    0x0e00a000: mmio_0x0149f000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2334 */
+    0x0e00b000: mmio_0x01613000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2335 */
+    0x0e00c000: ram_gauge_26 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2736 */
+    0x0e00d000: ram_accel_page_27 (R, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2747 */
+    0x0e00e000: ram_fp_shared_16 (R, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2250 */
+    0x0e00f000: ram_fp_shared_15 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2251 */
+    0x0e010000: phys_0xc5220000_0x1000 (R, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2694 */
+    0x0e011000: phys_0xc5006000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2701 */
+    0x0e020000: phys_0xaf000000_0x10000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2867 */
+    0x0e060000: mmio_0x0f017000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2405 */
+    0x0e070000: mmio_0x0f521000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2284 */
+    0x0e071000: mmio_0x0f523000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2285 */
+    0x0e072000: mmio_0x04410000_0x1000 (R, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2315 */
+    0x0e073000: mmio_0x04411000_0x1000 (R, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2316 */
+    0x0e074000: phys_0xf103f000_0x1000 (R, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2899 */
+    0x0e075000: mmio_0x05e01000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2374 */
+    0x0e076000: mmio_0x05e02000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2374 */
+    0x0e077000: mmio_0x05e05000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2374 */
+    0x0e078000: mmio_0x05e00000_0x1000 (R, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2623 */
+    0x0e079000: mmio_0x05e6b000_0x1000 (R, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2623 */
+    0x0e07a000: mmio_0x0c643000_0x1000 (R, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2399 */
+    0x0e07b000: ram_disp_status_31 (R, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2831 */
+    0x0e07c000: ram_ring_22 (R, W, cached, xn) /* system/supervisor/supervisor.c:1824 */
+    0x0e07d000: mmio_0x00550000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2592 */
+    0x0e07e000: mmio_0x05e25000_0x1000 (R, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2623 */
+    0x0e100000: ram_usb_install_window_29 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2762 */
+    0x0e200000: phys_0x5c600000_0x470000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2855 */
+    0x0e800000: phys_0x5c000000_0x10000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2299 */
+    0x0e810000: phys_0x5c010000_0x460000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2844 */
+    0xc6802000: phys_0xc6802000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2476 */
   }
 
   tcb_supervisor {
@@ -579,16 +579,16 @@ caps {
   }
 
   cnode_launcher {
-    0x1: ep_runtime (W, GReply, badge: 0x1) /* system/supervisor/supervisor.c:2572 */
-    0xf: ep_life (W, GReply, badge: 0x11) /* system/supervisor/supervisor.c:2323 */
+    0x1: ep_runtime (W, GReply, badge: 0x1) /* system/supervisor/supervisor.c:2580 */
+    0xf: ep_life (W, GReply, badge: 0x11) /* system/supervisor/supervisor.c:2331 */
     0x1d: ntfn_tk_launcher (R) /* system/supervisor/timekeeper_thread.h:tk_attach */
     0x1e: ntfn_tk (W, badge: 0x2) /* system/supervisor/timekeeper_thread.h:tk_attach */
   }
 
   vspace_launcher {
-    0x00100000: priv_launcher (R, W, cached, xn) /* system/supervisor/supervisor.c:2323 */
+    0x00100000: priv_launcher (R, W, cached, xn) /* system/supervisor/supervisor.c:2331 */
     0x00201000: tk_page_launcher (R, W, cached, xn) /* system/supervisor/timekeeper_thread.h:tk_attach */
-    0x06000000: surface_launcher (R, W, cached, xn) /* system/supervisor/supervisor.c:2947 */
+    0x06000000: surface_launcher (R, W, cached, xn) /* system/supervisor/supervisor.c:2955 */
   }
 
   tcb_launcher {
@@ -597,16 +597,16 @@ caps {
   }
 
   cnode_watch {
-    0x1: ep_runtime (W, GReply, badge: 0x2) /* system/supervisor/supervisor.c:2572 */
-    0xf: ep_life (W, GReply, badge: 0x12) /* system/supervisor/supervisor.c:2323 */
+    0x1: ep_runtime (W, GReply, badge: 0x2) /* system/supervisor/supervisor.c:2580 */
+    0xf: ep_life (W, GReply, badge: 0x12) /* system/supervisor/supervisor.c:2331 */
     0x1d: ntfn_tk_watch (R) /* system/supervisor/timekeeper_thread.h:tk_attach */
     0x1e: ntfn_tk (W, badge: 0x4) /* system/supervisor/timekeeper_thread.h:tk_attach */
   }
 
   vspace_watch {
-    0x00100000: priv_watch (R, W, cached, xn) /* system/supervisor/supervisor.c:2323 */
+    0x00100000: priv_watch (R, W, cached, xn) /* system/supervisor/supervisor.c:2331 */
     0x00201000: tk_page_watch (R, W, cached, xn) /* system/supervisor/timekeeper_thread.h:tk_attach */
-    0x06000000: surface_watch (R, W, cached, xn) /* system/supervisor/supervisor.c:2948 */
+    0x06000000: surface_watch (R, W, cached, xn) /* system/supervisor/supervisor.c:2956 */
   }
 
   tcb_watch {
@@ -615,30 +615,30 @@ caps {
   }
 
   cnode_runtime {
-    0x1: ep_runtime (R) /* system/supervisor/supervisor.c:2326 */
-    0x2: ep_audio (W, GReply, badge: 0x3) /* system/supervisor/supervisor.c:2486 */
-    0x7: ep_life (W, GReply, badge: 0x3) /* system/supervisor/supervisor.c:2574 */
-    0x9: ntfn_worker_touch (W, GReply) /* system/supervisor/supervisor.c:1374 */
-    0xa: ntfn_worker_display (W, GReply) /* system/supervisor/supervisor.c:1374 */
-    0xb: ntfn_worker_storage (W, GReply) /* system/supervisor/supervisor.c:1374 */
-    0xc: ntfn_worker_radio (W, GReply) /* system/supervisor/supervisor.c:1374 */
-    0xd: ntfn_worker_power (W, GReply) /* system/supervisor/supervisor.c:1374 */
-    0xe: ntfn_worker_packages (W, GReply) /* system/supervisor/supervisor.c:1374 */
-    0xf: ep_life (W, GReply, badge: 0x13) /* system/supervisor/supervisor.c:2323 */
+    0x1: ep_runtime (R) /* system/supervisor/supervisor.c:2334 */
+    0x2: ep_audio (W, GReply, badge: 0x3) /* system/supervisor/supervisor.c:2494 */
+    0x7: ep_life (W, GReply, badge: 0x3) /* system/supervisor/supervisor.c:2582 */
+    0x9: ntfn_worker_touch (W, GReply) /* system/supervisor/supervisor.c:1383 */
+    0xa: ntfn_worker_display (W, GReply) /* system/supervisor/supervisor.c:1383 */
+    0xb: ntfn_worker_storage (W, GReply) /* system/supervisor/supervisor.c:1383 */
+    0xc: ntfn_worker_radio (W, GReply) /* system/supervisor/supervisor.c:1383 */
+    0xd: ntfn_worker_power (W, GReply) /* system/supervisor/supervisor.c:1383 */
+    0xe: ntfn_worker_packages (W, GReply) /* system/supervisor/supervisor.c:1383 */
+    0xf: ep_life (W, GReply, badge: 0x13) /* system/supervisor/supervisor.c:2331 */
     0x1d: ntfn_tk_runtime (R) /* system/supervisor/timekeeper_thread.h:tk_attach */
     0x1e: ntfn_tk (W, badge: 0x8) /* system/supervisor/timekeeper_thread.h:tk_attach */
   }
 
   vspace_runtime {
-    0x00100000: priv_runtime (R, W, cached, xn) /* system/supervisor/supervisor.c:2323 */
+    0x00100000: priv_runtime (R, W, cached, xn) /* system/supervisor/supervisor.c:2331 */
     0x00201000: tk_page_runtime (R, W, cached, xn) /* system/supervisor/timekeeper_thread.h:tk_attach */
-    0x07400000: lane_touch (R, W, cached, xn) /* system/supervisor/supervisor.c:1374 */
-    0x07401000: lane_display (R, W, cached, xn) /* system/supervisor/supervisor.c:1374 */
-    0x07402000: lane_storage (R, W, cached, xn) /* system/supervisor/supervisor.c:1374 */
-    0x07403000: lane_radio (R, W, cached, xn) /* system/supervisor/supervisor.c:1374 */
-    0x07404000: lane_power (R, W, cached, xn) /* system/supervisor/supervisor.c:1374 */
-    0x07405000: lane_packages (R, W, cached, xn) /* system/supervisor/supervisor.c:1374 */
-    0x07500000: ram_audio_shared_13 (R, cached, xn) /* system/supervisor/supervisor.c:2503 */
+    0x07400000: lane_touch (R, W, cached, xn) /* system/supervisor/supervisor.c:1383 */
+    0x07401000: lane_display (R, W, cached, xn) /* system/supervisor/supervisor.c:1383 */
+    0x07402000: lane_storage (R, W, cached, xn) /* system/supervisor/supervisor.c:1383 */
+    0x07403000: lane_radio (R, W, cached, xn) /* system/supervisor/supervisor.c:1383 */
+    0x07404000: lane_power (R, W, cached, xn) /* system/supervisor/supervisor.c:1383 */
+    0x07405000: lane_packages (R, W, cached, xn) /* system/supervisor/supervisor.c:1383 */
+    0x07500000: ram_audio_shared_13 (R, cached, xn) /* system/supervisor/supervisor.c:2511 */
   }
 
   tcb_runtime {
@@ -647,25 +647,25 @@ caps {
   }
 
   cnode_touch {
-    0x1: ep_touch (R) /* system/supervisor/supervisor.c:2326 */
-    0xa: ntfn_wake_21 (W, GReply, badge: 0x4000000) /* system/supervisor/supervisor.c:1846 */
-    0xb: tcb_touch (R, W, G, GReply) /* system/supervisor/supervisor.c:1861 */
-    0xf: ep_life (W, GReply, badge: 0x14) /* system/supervisor/supervisor.c:2323 */
+    0x1: ep_touch (R) /* system/supervisor/supervisor.c:2334 */
+    0xa: ntfn_wake_21 (W, GReply, badge: 0x4000000) /* system/supervisor/supervisor.c:1855 */
+    0xb: tcb_touch (R, W, G, GReply) /* system/supervisor/supervisor.c:1870 */
+    0xf: ep_life (W, GReply, badge: 0x14) /* system/supervisor/supervisor.c:2331 */
     0x1d: ntfn_tk_touch (R) /* system/supervisor/timekeeper_thread.h:tk_attach */
     0x1e: ntfn_tk (W, badge: 0x10) /* system/supervisor/timekeeper_thread.h:tk_attach */
   }
 
   vspace_touch {
-    0x00100000: priv_touch (R, W, cached, xn) /* system/supervisor/supervisor.c:2323 */
+    0x00100000: priv_touch (R, W, cached, xn) /* system/supervisor/supervisor.c:2331 */
     0x00201000: tk_page_touch (R, W, cached, xn) /* system/supervisor/timekeeper_thread.h:tk_attach */
-    0x09003000: mmio_0x00550000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09005000: phys_0xc5010000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09006000: phys_0xc5006000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09007000: ram_ring_22 (R, W, cached, xn) /* system/supervisor/supervisor.c:1812 */
-    0x09008000: mmio_0x04a80000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09009000: mmio_0x04a81000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x0900a000: mmio_0x04a82000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x0900b000: mmio_0x04a83000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
+    0x09003000: mmio_0x00550000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09005000: phys_0xc5010000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09006000: phys_0xc5006000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09007000: ram_ring_22 (R, W, cached, xn) /* system/supervisor/supervisor.c:1821 */
+    0x09008000: mmio_0x04a80000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09009000: mmio_0x04a81000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x0900a000: mmio_0x04a82000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x0900b000: mmio_0x04a83000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
   }
 
   tcb_touch {
@@ -674,41 +674,41 @@ caps {
   }
 
   cnode_display {
-    0x1: ep_display (R) /* system/supervisor/supervisor.c:2326 */
-    0x4: ep_touch (W, GReply, badge: 0x5) /* system/supervisor/supervisor.c:2551 */
-    0x5: ep_storage (W, GReply, badge: 0x5) /* system/supervisor/supervisor.c:2555 */
-    0x6: vspace_display (R, W, G, GReply) /* system/supervisor/supervisor.c:2552 */
-    0x7: ntfn_wake_21 (W, GReply, badge: 0x4000000) /* system/supervisor/supervisor.c:1789 */
-    0x9: ep_gpu (W, GReply, badge: 0x5) /* system/supervisor/supervisor.c:2478 */
-    0xf: ep_life (W, GReply, badge: 0x15) /* system/supervisor/supervisor.c:2323 */
+    0x1: ep_display (R) /* system/supervisor/supervisor.c:2334 */
+    0x4: ep_touch (W, GReply, badge: 0x5) /* system/supervisor/supervisor.c:2559 */
+    0x5: ep_storage (W, GReply, badge: 0x5) /* system/supervisor/supervisor.c:2563 */
+    0x6: vspace_display (R, W, G, GReply) /* system/supervisor/supervisor.c:2560 */
+    0x7: ntfn_wake_21 (W, GReply, badge: 0x4000000) /* system/supervisor/supervisor.c:1798 */
+    0x9: ep_gpu (W, GReply, badge: 0x5) /* system/supervisor/supervisor.c:2486 */
+    0xf: ep_life (W, GReply, badge: 0x15) /* system/supervisor/supervisor.c:2331 */
     0x1d: ntfn_display (R) /* system/supervisor/timekeeper_thread.h:tk_attach */
     0x1e: ntfn_tk (W, badge: 0x20) /* system/supervisor/timekeeper_thread.h:tk_attach */
   }
 
   vspace_display {
-    0x00100000: priv_display (R, W, cached, xn) /* system/supervisor/supervisor.c:2323 */
+    0x00100000: priv_display (R, W, cached, xn) /* system/supervisor/supervisor.c:2331 */
     0x00201000: tk_page_display (R, W, cached, xn) /* system/supervisor/timekeeper_thread.h:tk_attach */
-    0x06000000: surface_launcher (R, cached, xn) /* system/supervisor/supervisor.c:2947 */
-    0x06100000: surface_watch (R, cached, xn) /* system/supervisor/supervisor.c:2948 */
-    0x06900000: surface_wifi (R, cached, xn) /* system/supervisor/supervisor.c:2951 */
-    0x08000000: phys_0x5c000000_0x10000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2779 */
-    0x08010000: phys_0x5c010000_0x460000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2790 */
-    0x08800000: phys_0x5c600000_0x470000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2801 */
-    0x09807000: ram_ring_22 (R, cached, xn) /* system/supervisor/supervisor.c:1814 */
-    0x09810000: ram_passcode_page_18 (R, W, cached, xn) /* system/supervisor/supervisor.c:2558 */
-    0x09811000: ram_disp_status_31 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2770 */
-    0x09813000: ram_fp_shared_16 (R, cached, xn) /* system/supervisor/supervisor.c:2528 */
-    0x09830000: mmio_0x05e00000_0x1000 (R, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2570 */
-    0x09831000: mmio_0x05e01000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2570 */
-    0x09832000: mmio_0x05e02000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2570 */
-    0x09833000: mmio_0x05e05000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2570 */
-    0x09834000: mmio_0x05e25000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2570 */
-    0x09835000: mmio_0x05e45000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2570 */
-    0x09836000: mmio_0x05e6b000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2570 */
-    0x09837000: mmio_0x05e94000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2570 */
-    0x09838000: mmio_0x0c643000_0x1000 (R, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2585 */
-    0x0a200000: phys_0xd6000000_0x800000 (R, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2723 */
-    0x0aa00000: phys_0xd6800000_0x800000 (R, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2724 */
+    0x06000000: surface_launcher (R, cached, xn) /* system/supervisor/supervisor.c:2955 */
+    0x06100000: surface_watch (R, cached, xn) /* system/supervisor/supervisor.c:2956 */
+    0x06900000: surface_wifi (R, cached, xn) /* system/supervisor/supervisor.c:2959 */
+    0x08000000: phys_0x5c000000_0x10000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2839 */
+    0x08010000: phys_0x5c010000_0x460000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2850 */
+    0x08800000: phys_0x5c600000_0x470000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2861 */
+    0x09807000: ram_ring_22 (R, cached, xn) /* system/supervisor/supervisor.c:1823 */
+    0x09810000: ram_passcode_page_18 (R, W, cached, xn) /* system/supervisor/supervisor.c:2566 */
+    0x09811000: ram_disp_status_31 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2830 */
+    0x09813000: ram_fp_shared_16 (R, cached, xn) /* system/supervisor/supervisor.c:2536 */
+    0x09830000: mmio_0x05e00000_0x1000 (R, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2630 */
+    0x09831000: mmio_0x05e01000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2630 */
+    0x09832000: mmio_0x05e02000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2630 */
+    0x09833000: mmio_0x05e05000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2630 */
+    0x09834000: mmio_0x05e25000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2630 */
+    0x09835000: mmio_0x05e45000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2630 */
+    0x09836000: mmio_0x05e6b000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2630 */
+    0x09837000: mmio_0x05e94000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2630 */
+    0x09838000: mmio_0x0c643000_0x1000 (R, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2645 */
+    0x0a200000: phys_0xd6000000_0x800000 (R, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2783 */
+    0x0aa00000: phys_0xd6800000_0x800000 (R, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2784 */
   }
 
   tcb_display {
@@ -718,26 +718,26 @@ caps {
   }
 
   cnode_storage {
-    0x2: ep_storage (R) /* system/supervisor/supervisor.c:2326 */
-    0xf: ep_life (W, GReply, badge: 0x16) /* system/supervisor/supervisor.c:2323 */
+    0x2: ep_storage (R) /* system/supervisor/supervisor.c:2334 */
+    0xf: ep_life (W, GReply, badge: 0x16) /* system/supervisor/supervisor.c:2331 */
     0x1d: ntfn_tk_storage (R) /* system/supervisor/timekeeper_thread.h:tk_attach */
     0x1e: ntfn_tk (W, badge: 0x40) /* system/supervisor/timekeeper_thread.h:tk_attach */
   }
 
   vspace_storage {
-    0x00100000: priv_storage (R, W, cached, xn) /* system/supervisor/supervisor.c:2323 */
+    0x00100000: priv_storage (R, W, cached, xn) /* system/supervisor/supervisor.c:2331 */
     0x00201000: tk_page_storage (R, W, cached, xn) /* system/supervisor/timekeeper_thread.h:tk_attach */
-    0x0a004000: mmio_0x04804000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x0a008000: phys_0xc5008000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x0a009000: phys_0xc5009000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x0a010000: phys_0xc5100000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x0b000000: phys_0xc5200000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x0b004000: phys_0xc5013000_0x1000 (R, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x0d300000: ram_storage_files_window_30 (R, W, cached, xn) /* system/supervisor/supervisor.c:2068 */
-    0x0d320000: ram_passcode_page_18 (R, W, cached, xn) /* system/supervisor/supervisor.c:2557 */
-    0x0d330000: ram_storage_bt_key_8 (R, W, cached, xn) /* system/supervisor/supervisor.c:2409 */
-    0x0d340000: ram_storage_ready_7 (R, W, cached, xn) /* system/supervisor/supervisor.c:2397 */
-    0x0d350000: ram_fp_shared_17 (R, W, cached, xn) /* system/supervisor/supervisor.c:2536 */
+    0x0a004000: mmio_0x04804000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x0a008000: phys_0xc5008000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x0a009000: phys_0xc5009000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x0a010000: phys_0xc5100000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x0b000000: phys_0xc5200000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x0b004000: phys_0xc5013000_0x1000 (R, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x0d300000: ram_storage_files_window_30 (R, W, cached, xn) /* system/supervisor/supervisor.c:2077 */
+    0x0d320000: ram_passcode_page_18 (R, W, cached, xn) /* system/supervisor/supervisor.c:2565 */
+    0x0d330000: ram_storage_bt_key_8 (R, W, cached, xn) /* system/supervisor/supervisor.c:2417 */
+    0x0d340000: ram_storage_ready_7 (R, W, cached, xn) /* system/supervisor/supervisor.c:2405 */
+    0x0d350000: ram_fp_shared_17 (R, W, cached, xn) /* system/supervisor/supervisor.c:2544 */
   }
 
   tcb_storage {
@@ -746,94 +746,94 @@ caps {
   }
 
   cnode_radio {
-    0x1: ep_radio (R) /* system/supervisor/supervisor.c:2326 */
-    0xf: ep_life (W, GReply, badge: 0x17) /* system/supervisor/supervisor.c:2323 */
+    0x1: ep_radio (R) /* system/supervisor/supervisor.c:2334 */
+    0xf: ep_life (W, GReply, badge: 0x17) /* system/supervisor/supervisor.c:2331 */
     0x1d: ntfn_tk_radio (R) /* system/supervisor/timekeeper_thread.h:tk_attach */
     0x1e: ntfn_tk (W, badge: 0x80) /* system/supervisor/timekeeper_thread.h:tk_attach */
   }
 
   vspace_radio {
-    0x00100000: priv_radio (R, W, cached, xn) /* system/supervisor/supervisor.c:2323 */
+    0x00100000: priv_radio (R, W, cached, xn) /* system/supervisor/supervisor.c:2331 */
     0x00201000: tk_page_radio (R, W, cached, xn) /* system/supervisor/timekeeper_thread.h:tk_attach */
-    0x00343000: mmio_0x00343000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2264 */
-    0x045f0000: mmio_0x045f0000_0x7000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2278 */
-    0x05804000: mmio_0x05804000_0x28000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2297 */
-    0x05840000: mmio_0x05840000_0x9000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2298 */
-    0x0a600000: mmio_0x0a600000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2340 */
-    0x0a620000: mmio_0x0a620000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2341 */
-    0x0a740000: mmio_0x0a740000_0x2000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2342 */
-    0x0a7c1000: mmio_0x0a7c1000_0x1000 (R, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2343 */
-    0x0a7c5000: mmio_0x0a7c5000_0x1000 (R, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2344 */
-    0x0b000000: phys_0xc4000000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b010000: phys_0xc4010000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b020000: phys_0xc4020000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b030000: phys_0xc4030000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b040000: phys_0xc4040000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b041000: phys_0xc4041000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b043000: phys_0xc4043000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b044000: phys_0xc4044000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b045000: phys_0xc4045000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b046000: phys_0xc4046000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b047000: phys_0xc4047000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b048000: phys_0xc4048000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b049000: phys_0xc4049000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b04a000: phys_0xc404a000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b04b000: phys_0xc404b000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b04c000: phys_0xc404c000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b04d000: phys_0xc404d000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b04e000: phys_0xc404e000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b04f000: phys_0xc404f000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b050000: phys_0xc4050000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b060000: phys_0xc4060000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b070000: phys_0xc4070000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b080000: phys_0xc4080000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b090000: phys_0xc4090000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b0a0000: phys_0xc40a0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b0b0000: phys_0xc40b0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b0c0000: phys_0xc40c0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b0d0000: phys_0xc40d0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b0e0000: phys_0xc40e0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b0f0000: phys_0xc40f0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b100000: phys_0xc4100000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b110000: phys_0xc4110000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b120000: phys_0xc4120000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b130000: phys_0xc4130000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b140000: phys_0xc4140000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b150000: phys_0xc4150000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b160000: phys_0xc4160000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b170000: phys_0xc4170000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b180000: phys_0xc4180000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b190000: phys_0xc4190000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b1a0000: phys_0xc41a0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b1b0000: phys_0xc41b0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b1c0000: phys_0xc41c0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b1d0000: phys_0xc41d0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b1e0000: phys_0xc41e0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b1f0000: phys_0xc41f0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b200000: phys_0xc4200000_0x200000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b400000: phys_0xc4400000_0x200000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b600000: phys_0xc4600000_0x200000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0b800000: phys_0xc4800000_0x200000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0ba00000: phys_0xc4a00000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0ba10000: phys_0xc4a10000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0ba20000: phys_0xc4a20000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0ba30000: phys_0xc4a30000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0ba40000: phys_0xc4a40000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0ba41000: phys_0xc4a41000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0ba42000: phys_0xc4a42000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2624 */
-    0x0c000000: phys_0xc5204000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2610 */
-    0x0c001000: ram_accel_page_27 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2685 */
-    0x0ca40000: mmio_0x0ca40000_0xd000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2354 */
-    0x0f111000: mmio_0x0f111000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2359 */
-    0x46000000: phys_0x46000000_0x200000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2246 */
-    0xc5c01000: phys_0xc5c01000_0x200000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2414 */
-    0xc6600000: phys_0xc6600000_0x200000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2415 */
-    0xc6802000: phys_0xc6802000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2416 */
-    0xc6940000: phys_0xc6940000_0x40000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2423 */
-    0xc6980000: phys_0xc6980000_0x80000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2425 */
-    0xc6a00000: phys_0xc6a00000_0x520000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2431 */
-    0xc6f20000: phys_0xc6f20000_0xe0000 (R, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2432 */
-    0xc7000000: phys_0xc7000000_0x800000 (R, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2433 */
+    0x00343000: mmio_0x00343000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2309 */
+    0x045f0000: mmio_0x045f0000_0x7000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2323 */
+    0x05804000: mmio_0x05804000_0x28000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2346 */
+    0x05840000: mmio_0x05840000_0x9000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2347 */
+    0x0a600000: mmio_0x0a600000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2389 */
+    0x0a620000: mmio_0x0a620000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2390 */
+    0x0a740000: mmio_0x0a740000_0x2000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2391 */
+    0x0a7c1000: mmio_0x0a7c1000_0x1000 (R, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2392 */
+    0x0a7c5000: mmio_0x0a7c5000_0x1000 (R, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2393 */
+    0x0b000000: phys_0xc4000000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b010000: phys_0xc4010000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b020000: phys_0xc4020000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b030000: phys_0xc4030000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b040000: phys_0xc4040000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b041000: phys_0xc4041000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b043000: phys_0xc4043000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b044000: phys_0xc4044000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b045000: phys_0xc4045000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b046000: phys_0xc4046000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b047000: phys_0xc4047000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b048000: phys_0xc4048000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b049000: phys_0xc4049000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b04a000: phys_0xc404a000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b04b000: phys_0xc404b000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b04c000: phys_0xc404c000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b04d000: phys_0xc404d000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b04e000: phys_0xc404e000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b04f000: phys_0xc404f000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b050000: phys_0xc4050000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b060000: phys_0xc4060000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b070000: phys_0xc4070000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b080000: phys_0xc4080000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b090000: phys_0xc4090000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b0a0000: phys_0xc40a0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b0b0000: phys_0xc40b0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b0c0000: phys_0xc40c0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b0d0000: phys_0xc40d0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b0e0000: phys_0xc40e0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b0f0000: phys_0xc40f0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b100000: phys_0xc4100000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b110000: phys_0xc4110000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b120000: phys_0xc4120000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b130000: phys_0xc4130000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b140000: phys_0xc4140000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b150000: phys_0xc4150000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b160000: phys_0xc4160000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b170000: phys_0xc4170000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b180000: phys_0xc4180000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b190000: phys_0xc4190000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b1a0000: phys_0xc41a0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b1b0000: phys_0xc41b0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b1c0000: phys_0xc41c0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b1d0000: phys_0xc41d0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b1e0000: phys_0xc41e0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b1f0000: phys_0xc41f0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b200000: phys_0xc4200000_0x200000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b400000: phys_0xc4400000_0x200000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b600000: phys_0xc4600000_0x200000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0b800000: phys_0xc4800000_0x200000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0ba00000: phys_0xc4a00000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0ba10000: phys_0xc4a10000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0ba20000: phys_0xc4a20000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0ba30000: phys_0xc4a30000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0ba40000: phys_0xc4a40000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0ba41000: phys_0xc4a41000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0ba42000: phys_0xc4a42000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2684 */
+    0x0c000000: phys_0xc5204000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2670 */
+    0x0c001000: ram_accel_page_27 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2745 */
+    0x0ca40000: mmio_0x0ca40000_0xd000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2403 */
+    0x0f111000: mmio_0x0f111000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2408 */
+    0x46000000: phys_0x46000000_0x200000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2291 */
+    0xc5c01000: phys_0xc5c01000_0x200000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2474 */
+    0xc6600000: phys_0xc6600000_0x200000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2475 */
+    0xc6802000: phys_0xc6802000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2476 */
+    0xc6940000: phys_0xc6940000_0x40000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2483 */
+    0xc6980000: phys_0xc6980000_0x80000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2485 */
+    0xc6a00000: phys_0xc6a00000_0x520000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2491 */
+    0xc6f20000: phys_0xc6f20000_0xe0000 (R, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2492 */
+    0xc7000000: phys_0xc7000000_0x800000 (R, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2493 */
   }
 
   tcb_radio {
@@ -842,34 +842,34 @@ caps {
   }
 
   cnode_power {
-    0x1: ep_power (R) /* system/supervisor/supervisor.c:2326 */
-    0xe: smc_root (R, W, G, GReply, badge: 0xc2000902) /* targets/moto-g-play-2024/fogona_supervisor.h:2459 */
-    0xf: ep_life (W, GReply, badge: 0x18) /* system/supervisor/supervisor.c:2323 */
-    0x10: smc_root (R, W, G, GReply, badge: 0x84000009) /* targets/moto-g-play-2024/fogona_supervisor.h:2462 */
+    0x1: ep_power (R) /* system/supervisor/supervisor.c:2334 */
+    0xe: smc_root (R, W, G, GReply, badge: 0xc2000902) /* targets/moto-g-play-2024/fogona_supervisor.h:2519 */
+    0xf: ep_life (W, GReply, badge: 0x18) /* system/supervisor/supervisor.c:2331 */
+    0x10: smc_root (R, W, G, GReply, badge: 0x84000009) /* targets/moto-g-play-2024/fogona_supervisor.h:2522 */
     0x1d: ntfn_tk_power (R) /* system/supervisor/timekeeper_thread.h:tk_attach */
     0x1e: ntfn_tk (W, badge: 0x100) /* system/supervisor/timekeeper_thread.h:tk_attach */
   }
 
   vspace_power {
-    0x00100000: priv_power (R, W, cached, xn) /* system/supervisor/supervisor.c:2323 */
+    0x00100000: priv_power (R, W, cached, xn) /* system/supervisor/supervisor.c:2331 */
     0x00201000: tk_page_power (R, W, cached, xn) /* system/supervisor/timekeeper_thread.h:tk_attach */
-    0x09000000: mmio_0x03e04000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09001000: mmio_0x026e0000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09010000: mmio_0x00506000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09011000: mmio_0x00507000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09012000: mmio_0x0141f000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09013000: mmio_0x01479000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09014000: mmio_0x04a88000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09015000: ram_gauge_26 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
-    0x09016000: mmio_0x0440b000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09017000: mmio_0x00504000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09018000: mmio_0x00505000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09019000: mmio_0x04a84000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x0901a000: ram_accel_page_27 (R, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2686 */
-    0x0901b000: mmio_0x020f0000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x0901c000: mmio_0x01c40000_0x1000 (R, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x0901d000: mmio_0x03e01000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x0901e000: mmio_0x02750000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
+    0x09000000: mmio_0x03e04000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09001000: mmio_0x026e0000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09010000: mmio_0x00506000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09011000: mmio_0x00507000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09012000: mmio_0x0141f000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09013000: mmio_0x01479000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09014000: mmio_0x04a88000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09015000: ram_gauge_26 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2735 */
+    0x09016000: mmio_0x0440b000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09017000: mmio_0x00504000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09018000: mmio_0x00505000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09019000: mmio_0x04a84000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x0901a000: ram_accel_page_27 (R, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2746 */
+    0x0901b000: mmio_0x020f0000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x0901c000: mmio_0x01c40000_0x1000 (R, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x0901d000: mmio_0x03e01000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x0901e000: mmio_0x02750000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
   }
 
   tcb_power {
@@ -878,15 +878,15 @@ caps {
   }
 
   cnode_packages {
-    0x1: ep_packages (R) /* system/supervisor/supervisor.c:2326 */
-    0x7: ep_life (W, GReply, badge: 0x9) /* system/supervisor/supervisor.c:2573 */
-    0xf: ep_life (W, GReply, badge: 0x19) /* system/supervisor/supervisor.c:2323 */
+    0x1: ep_packages (R) /* system/supervisor/supervisor.c:2334 */
+    0x7: ep_life (W, GReply, badge: 0x9) /* system/supervisor/supervisor.c:2581 */
+    0xf: ep_life (W, GReply, badge: 0x19) /* system/supervisor/supervisor.c:2331 */
     0x1d: ntfn_tk_packages (R) /* system/supervisor/timekeeper_thread.h:tk_attach */
     0x1e: ntfn_tk (W, badge: 0x200) /* system/supervisor/timekeeper_thread.h:tk_attach */
   }
 
   vspace_packages {
-    0x00100000: priv_packages (R, W, cached, xn) /* system/supervisor/supervisor.c:2323 */
+    0x00100000: priv_packages (R, W, cached, xn) /* system/supervisor/supervisor.c:2331 */
     0x00201000: tk_page_packages (R, W, cached, xn) /* system/supervisor/timekeeper_thread.h:tk_attach */
   }
 
@@ -896,16 +896,16 @@ caps {
   }
 
   cnode_wifi {
-    0x1: ep_runtime (W, GReply, badge: 0xa) /* system/supervisor/supervisor.c:2572 */
-    0xf: ep_life (W, GReply, badge: 0x1a) /* system/supervisor/supervisor.c:2323 */
+    0x1: ep_runtime (W, GReply, badge: 0xa) /* system/supervisor/supervisor.c:2580 */
+    0xf: ep_life (W, GReply, badge: 0x1a) /* system/supervisor/supervisor.c:2331 */
     0x1d: ntfn_tk_wifi (R) /* system/supervisor/timekeeper_thread.h:tk_attach */
     0x1e: ntfn_tk (W, badge: 0x400) /* system/supervisor/timekeeper_thread.h:tk_attach */
   }
 
   vspace_wifi {
-    0x00100000: priv_wifi (R, W, cached, xn) /* system/supervisor/supervisor.c:2323 */
+    0x00100000: priv_wifi (R, W, cached, xn) /* system/supervisor/supervisor.c:2331 */
     0x00201000: tk_page_wifi (R, W, cached, xn) /* system/supervisor/timekeeper_thread.h:tk_attach */
-    0x06000000: surface_wifi (R, W, cached, xn) /* system/supervisor/supervisor.c:2951 */
+    0x06000000: surface_wifi (R, W, cached, xn) /* system/supervisor/supervisor.c:2959 */
   }
 
   tcb_wifi {
@@ -914,17 +914,17 @@ caps {
   }
 
   cnode_worker_touch {
-    0x2: ep_touch (W, GReply, badge: 0x3) /* system/supervisor/supervisor.c:1374 */
-    0xe: ntfn_worker_touch (R) /* system/supervisor/supervisor.c:1374 */
-    0xf: ep_life (W, GReply, badge: 0x1f) /* system/supervisor/supervisor.c:1374 */
+    0x2: ep_touch (W, GReply, badge: 0x3) /* system/supervisor/supervisor.c:1383 */
+    0xe: ntfn_worker_touch (R) /* system/supervisor/supervisor.c:1383 */
+    0xf: ep_life (W, GReply, badge: 0x1f) /* system/supervisor/supervisor.c:1383 */
     0x1d: ntfn_tk_worker_touch (R) /* system/supervisor/timekeeper_thread.h:tk_attach */
     0x1e: ntfn_tk (W, badge: 0x8000) /* system/supervisor/timekeeper_thread.h:tk_attach */
   }
 
   vspace_worker_touch {
-    0x00100000: priv_worker_touch (R, W, cached, xn) /* system/supervisor/supervisor.c:1374 */
+    0x00100000: priv_worker_touch (R, W, cached, xn) /* system/supervisor/supervisor.c:1383 */
     0x00201000: tk_page_worker_touch (R, W, cached, xn) /* system/supervisor/timekeeper_thread.h:tk_attach */
-    0x07400000: lane_touch (R, W, cached, xn) /* system/supervisor/supervisor.c:1374 */
+    0x07400000: lane_touch (R, W, cached, xn) /* system/supervisor/supervisor.c:1383 */
   }
 
   tcb_worker_touch {
@@ -933,17 +933,17 @@ caps {
   }
 
   cnode_worker_display {
-    0x4: ep_display (W, GReply, badge: 0x3) /* system/supervisor/supervisor.c:1374 */
-    0xe: ntfn_worker_display (R) /* system/supervisor/supervisor.c:1374 */
-    0xf: ep_life (W, GReply, badge: 0x20) /* system/supervisor/supervisor.c:1374 */
+    0x4: ep_display (W, GReply, badge: 0x3) /* system/supervisor/supervisor.c:1383 */
+    0xe: ntfn_worker_display (R) /* system/supervisor/supervisor.c:1383 */
+    0xf: ep_life (W, GReply, badge: 0x20) /* system/supervisor/supervisor.c:1383 */
     0x1d: ntfn_tk_worker_display (R) /* system/supervisor/timekeeper_thread.h:tk_attach */
     0x1e: ntfn_tk (W, badge: 0x10000) /* system/supervisor/timekeeper_thread.h:tk_attach */
   }
 
   vspace_worker_display {
-    0x00100000: priv_worker_display (R, W, cached, xn) /* system/supervisor/supervisor.c:1374 */
+    0x00100000: priv_worker_display (R, W, cached, xn) /* system/supervisor/supervisor.c:1383 */
     0x00201000: tk_page_worker_display (R, W, cached, xn) /* system/supervisor/timekeeper_thread.h:tk_attach */
-    0x07401000: lane_display (R, W, cached, xn) /* system/supervisor/supervisor.c:1374 */
+    0x07401000: lane_display (R, W, cached, xn) /* system/supervisor/supervisor.c:1383 */
   }
 
   tcb_worker_display {
@@ -952,17 +952,17 @@ caps {
   }
 
   cnode_worker_storage {
-    0x3: ep_storage (W, GReply, badge: 0x3) /* system/supervisor/supervisor.c:1374 */
-    0xe: ntfn_worker_storage (R) /* system/supervisor/supervisor.c:1374 */
-    0xf: ep_life (W, GReply, badge: 0x21) /* system/supervisor/supervisor.c:1374 */
+    0x3: ep_storage (W, GReply, badge: 0x3) /* system/supervisor/supervisor.c:1383 */
+    0xe: ntfn_worker_storage (R) /* system/supervisor/supervisor.c:1383 */
+    0xf: ep_life (W, GReply, badge: 0x21) /* system/supervisor/supervisor.c:1383 */
     0x1d: ntfn_tk_worker_storage (R) /* system/supervisor/timekeeper_thread.h:tk_attach */
     0x1e: ntfn_tk (W, badge: 0x20000) /* system/supervisor/timekeeper_thread.h:tk_attach */
   }
 
   vspace_worker_storage {
-    0x00100000: priv_worker_storage (R, W, cached, xn) /* system/supervisor/supervisor.c:1374 */
+    0x00100000: priv_worker_storage (R, W, cached, xn) /* system/supervisor/supervisor.c:1383 */
     0x00201000: tk_page_worker_storage (R, W, cached, xn) /* system/supervisor/timekeeper_thread.h:tk_attach */
-    0x07402000: lane_storage (R, W, cached, xn) /* system/supervisor/supervisor.c:1374 */
+    0x07402000: lane_storage (R, W, cached, xn) /* system/supervisor/supervisor.c:1383 */
   }
 
   tcb_worker_storage {
@@ -971,18 +971,18 @@ caps {
   }
 
   cnode_worker_radio {
-    0x5: ep_radio (W, GReply, badge: 0x3) /* system/supervisor/supervisor.c:1374 */
-    0x6: ep_power (W, GReply, badge: 0x7) /* system/supervisor/supervisor.c:1374 */
-    0xe: ntfn_worker_radio (R) /* system/supervisor/supervisor.c:1374 */
-    0xf: ep_life (W, GReply, badge: 0x22) /* system/supervisor/supervisor.c:1374 */
+    0x5: ep_radio (W, GReply, badge: 0x3) /* system/supervisor/supervisor.c:1383 */
+    0x6: ep_power (W, GReply, badge: 0x7) /* system/supervisor/supervisor.c:1383 */
+    0xe: ntfn_worker_radio (R) /* system/supervisor/supervisor.c:1383 */
+    0xf: ep_life (W, GReply, badge: 0x22) /* system/supervisor/supervisor.c:1383 */
     0x1d: ntfn_tk_worker_radio (R) /* system/supervisor/timekeeper_thread.h:tk_attach */
     0x1e: ntfn_tk (W, badge: 0x40000) /* system/supervisor/timekeeper_thread.h:tk_attach */
   }
 
   vspace_worker_radio {
-    0x00100000: priv_worker_radio (R, W, cached, xn) /* system/supervisor/supervisor.c:1374 */
+    0x00100000: priv_worker_radio (R, W, cached, xn) /* system/supervisor/supervisor.c:1383 */
     0x00201000: tk_page_worker_radio (R, W, cached, xn) /* system/supervisor/timekeeper_thread.h:tk_attach */
-    0x07403000: lane_radio (R, W, cached, xn) /* system/supervisor/supervisor.c:1374 */
+    0x07403000: lane_radio (R, W, cached, xn) /* system/supervisor/supervisor.c:1383 */
   }
 
   tcb_worker_radio {
@@ -991,18 +991,18 @@ caps {
   }
 
   cnode_worker_power {
-    0x4: ep_display (W, GReply, badge: 0x3) /* system/supervisor/supervisor.c:1374 */
-    0x6: ep_power (W, GReply, badge: 0x3) /* system/supervisor/supervisor.c:1374 */
-    0xe: ntfn_worker_power (R) /* system/supervisor/supervisor.c:1374 */
-    0xf: ep_life (W, GReply, badge: 0x23) /* system/supervisor/supervisor.c:1374 */
+    0x4: ep_display (W, GReply, badge: 0x3) /* system/supervisor/supervisor.c:1383 */
+    0x6: ep_power (W, GReply, badge: 0x3) /* system/supervisor/supervisor.c:1383 */
+    0xe: ntfn_worker_power (R) /* system/supervisor/supervisor.c:1383 */
+    0xf: ep_life (W, GReply, badge: 0x23) /* system/supervisor/supervisor.c:1383 */
     0x1d: ntfn_tk_worker_power (R) /* system/supervisor/timekeeper_thread.h:tk_attach */
     0x1e: ntfn_tk (W, badge: 0x80000) /* system/supervisor/timekeeper_thread.h:tk_attach */
   }
 
   vspace_worker_power {
-    0x00100000: priv_worker_power (R, W, cached, xn) /* system/supervisor/supervisor.c:1374 */
+    0x00100000: priv_worker_power (R, W, cached, xn) /* system/supervisor/supervisor.c:1383 */
     0x00201000: tk_page_worker_power (R, W, cached, xn) /* system/supervisor/timekeeper_thread.h:tk_attach */
-    0x07404000: lane_power (R, W, cached, xn) /* system/supervisor/supervisor.c:1374 */
+    0x07404000: lane_power (R, W, cached, xn) /* system/supervisor/supervisor.c:1383 */
   }
 
   tcb_worker_power {
@@ -1011,17 +1011,17 @@ caps {
   }
 
   cnode_worker_packages {
-    0x8: ep_packages (W, GReply, badge: 0x3) /* system/supervisor/supervisor.c:1374 */
-    0xe: ntfn_worker_packages (R) /* system/supervisor/supervisor.c:1374 */
-    0xf: ep_life (W, GReply, badge: 0x24) /* system/supervisor/supervisor.c:1374 */
+    0x8: ep_packages (W, GReply, badge: 0x3) /* system/supervisor/supervisor.c:1383 */
+    0xe: ntfn_worker_packages (R) /* system/supervisor/supervisor.c:1383 */
+    0xf: ep_life (W, GReply, badge: 0x24) /* system/supervisor/supervisor.c:1383 */
     0x1d: ntfn_tk_worker_packages (R) /* system/supervisor/timekeeper_thread.h:tk_attach */
     0x1e: ntfn_tk (W, badge: 0x100000) /* system/supervisor/timekeeper_thread.h:tk_attach */
   }
 
   vspace_worker_packages {
-    0x00100000: priv_worker_packages (R, W, cached, xn) /* system/supervisor/supervisor.c:1374 */
+    0x00100000: priv_worker_packages (R, W, cached, xn) /* system/supervisor/supervisor.c:1383 */
     0x00201000: tk_page_worker_packages (R, W, cached, xn) /* system/supervisor/timekeeper_thread.h:tk_attach */
-    0x07405000: lane_packages (R, W, cached, xn) /* system/supervisor/supervisor.c:1374 */
+    0x07405000: lane_packages (R, W, cached, xn) /* system/supervisor/supervisor.c:1383 */
   }
 
   tcb_worker_packages {
@@ -1030,32 +1030,32 @@ caps {
   }
 
   cnode_audio {
-    0x1: ep_audio (R) /* system/supervisor/supervisor.c:2485 */
-    0x6: ep_power (W, GReply, badge: 0x16) /* system/supervisor/supervisor.c:2488 */
-    0xf: ep_life (W, GReply, badge: 0x26) /* system/supervisor/supervisor.c:2483 */
+    0x1: ep_audio (R) /* system/supervisor/supervisor.c:2493 */
+    0x6: ep_power (W, GReply, badge: 0x16) /* system/supervisor/supervisor.c:2496 */
+    0xf: ep_life (W, GReply, badge: 0x26) /* system/supervisor/supervisor.c:2491 */
     0x1d: ntfn_tk_audio (R) /* system/supervisor/timekeeper_thread.h:tk_attach */
     0x1e: ntfn_tk (W, badge: 0x400000) /* system/supervisor/timekeeper_thread.h:tk_attach */
   }
 
   vspace_audio {
-    0x00100000: priv_audio (R, W, cached, xn) /* system/supervisor/supervisor.c:2483 */
+    0x00100000: priv_audio (R, W, cached, xn) /* system/supervisor/supervisor.c:2491 */
     0x00201000: tk_page_audio (R, W, cached, xn) /* system/supervisor/timekeeper_thread.h:tk_attach */
-    0x09000000: phys_0xc5204000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09001000: phys_0xc5205000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09002000: phys_0xc5206000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09003000: phys_0xc5207000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09004000: phys_0xc5208000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09005000: phys_0xc5209000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09006000: phys_0xc520a000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09007000: phys_0xc520b000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09008000: phys_0xc520c000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09009000: phys_0xc520d000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x0900a000: phys_0xc520e000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09010000: phys_0xc5210000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09020000: ram_gauge_26 (R, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2681 */
-    0x09030000: phys_0xc5221000_0x1000 (R, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09300000: ram_audio_shared_12 (R, W, cached, xn) /* system/supervisor/supervisor.c:2494 */
-    0x09320000: ram_audio_shared_13 (R, W, cached, xn) /* system/supervisor/supervisor.c:2502 */
+    0x09000000: phys_0xc5204000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09001000: phys_0xc5205000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09002000: phys_0xc5206000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09003000: phys_0xc5207000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09004000: phys_0xc5208000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09005000: phys_0xc5209000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09006000: phys_0xc520a000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09007000: phys_0xc520b000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09008000: phys_0xc520c000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09009000: phys_0xc520d000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x0900a000: phys_0xc520e000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09010000: phys_0xc5210000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09020000: ram_gauge_26 (R, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2741 */
+    0x09030000: phys_0xc5221000_0x1000 (R, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09300000: ram_audio_shared_12 (R, W, cached, xn) /* system/supervisor/supervisor.c:2502 */
+    0x09320000: ram_audio_shared_13 (R, W, cached, xn) /* system/supervisor/supervisor.c:2510 */
   }
 
   tcb_audio {
@@ -1064,21 +1064,21 @@ caps {
   }
 
   cnode_bt {
-    0x1: ep_bt (R) /* system/supervisor/supervisor.c:2375 */
-    0x2: ep_display (W, GReply, badge: 0x17) /* system/supervisor/supervisor.c:2376 */
-    0xc: tcb_bt (R, W, G, GReply) /* system/supervisor/supervisor.c:2384 */
-    0xf: ep_life (W, GReply, badge: 0x27) /* system/supervisor/supervisor.c:2373 */
+    0x1: ep_bt (R) /* system/supervisor/supervisor.c:2383 */
+    0x2: ep_display (W, GReply, badge: 0x17) /* system/supervisor/supervisor.c:2384 */
+    0xc: tcb_bt (R, W, G, GReply) /* system/supervisor/supervisor.c:2392 */
+    0xf: ep_life (W, GReply, badge: 0x27) /* system/supervisor/supervisor.c:2381 */
     0x1d: ntfn_tk_bt (R) /* system/supervisor/timekeeper_thread.h:tk_attach */
     0x1e: ntfn_tk (W, badge: 0x800000) /* system/supervisor/timekeeper_thread.h:tk_attach */
   }
 
   vspace_bt {
-    0x00100000: priv_bt (R, W, cached, xn) /* system/supervisor/supervisor.c:2373 */
+    0x00100000: priv_bt (R, W, cached, xn) /* system/supervisor/supervisor.c:2381 */
     0x00201000: tk_page_bt (R, W, cached, xn) /* system/supervisor/timekeeper_thread.h:tk_attach */
-    0x09300000: ram_bt_window_6 (R, W, cached, xn) /* system/supervisor/supervisor.c:2390 */
-    0x09320000: ram_storage_bt_key_8 (R, cached, xn) /* system/supervisor/supervisor.c:2410 */
-    0x09440000: phys_0xc4040000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09441000: phys_0xc4041000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
+    0x09300000: ram_bt_window_6 (R, W, cached, xn) /* system/supervisor/supervisor.c:2398 */
+    0x09320000: ram_storage_bt_key_8 (R, cached, xn) /* system/supervisor/supervisor.c:2418 */
+    0x09440000: phys_0xc4040000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09441000: phys_0xc4041000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
   }
 
   tcb_bt {
@@ -1087,22 +1087,22 @@ caps {
   }
 
   cnode_open_rt {
-    0x2: ep_runtime (W, GReply, badge: 0x9) /* system/supervisor/supervisor.c:2074 */
-    0x3: cnode_open_rt (R, W, G, GReply) /* system/supervisor/supervisor.c:1749 */
-    0x4: vspace_open_rt (R, W, G, GReply) /* system/supervisor/supervisor.c:1750 */
-    0x6: ut_own_kernel_25 (R, W, G, GReply) /* system/supervisor/supervisor.c:1898 */
-    0x7: tcb_open_rt (R, W, G, GReply) /* system/supervisor/supervisor.c:1757 */
-    0x8: ep_fault_ep (R, W, GReply) /* system/supervisor/supervisor.c:1621 */
-    0x9: ep_sentinel (W, GReply, badge: 0x9) /* system/supervisor/supervisor.c:2342 */
+    0x2: ep_runtime (W, GReply, badge: 0x9) /* system/supervisor/supervisor.c:2083 */
+    0x3: cnode_open_rt (R, W, G, GReply) /* system/supervisor/supervisor.c:1758 */
+    0x4: vspace_open_rt (R, W, G, GReply) /* system/supervisor/supervisor.c:1759 */
+    0x6: ut_own_kernel_25 (R, W, G, GReply) /* system/supervisor/supervisor.c:1907 */
+    0x7: tcb_open_rt (R, W, G, GReply) /* system/supervisor/supervisor.c:1766 */
+    0x8: ep_fault_ep (R, W, GReply) /* system/supervisor/supervisor.c:1630 */
+    0x9: ep_sentinel (W, GReply, badge: 0x9) /* system/supervisor/supervisor.c:2350 */
     0xa: ntfn_tk (W, badge: 0x1000000) /* system/supervisor/timekeeper_thread.h:324 */
     0xb: ntfn_wake_21 (R, W, G, GReply) /* system/supervisor/timekeeper_thread.h:325 */
-    0xe: ep_display (W, GReply, badge: 0x18) /* system/supervisor/supervisor.c:2075 */
-    0xf: ep_life (W, GReply, badge: 0x28) /* system/supervisor/supervisor.c:2330 */
-    0x11: ep_net (W, GReply, badge: 0x9) /* system/supervisor/supervisor.c:2361 */
-    0x12: ep_procmgr (W, GReply, badge: 0x9) /* system/supervisor/supervisor.c:1631 */
-    0x13: ep_bt (W, GReply, badge: 0x9) /* system/supervisor/supervisor.c:2387 */
-    0x1b: ep_files (W, GReply, badge: 0x9) /* system/supervisor/supervisor.c:2429 */
-    0x1c: ep_gpu (W, GReply, badge: 0x9) /* system/supervisor/supervisor.c:2470 */
+    0xe: ep_display (W, GReply, badge: 0x18) /* system/supervisor/supervisor.c:2084 */
+    0xf: ep_life (W, GReply, badge: 0x28) /* system/supervisor/supervisor.c:2338 */
+    0x11: ep_net (W, GReply, badge: 0x9) /* system/supervisor/supervisor.c:2369 */
+    0x12: ep_procmgr (W, GReply, badge: 0x9) /* system/supervisor/supervisor.c:1640 */
+    0x13: ep_bt (W, GReply, badge: 0x9) /* system/supervisor/supervisor.c:2395 */
+    0x1b: ep_files (W, GReply, badge: 0x9) /* system/supervisor/supervisor.c:2437 */
+    0x1c: ep_gpu (W, GReply, badge: 0x9) /* system/supervisor/supervisor.c:2478 */
     0x1d: ntfn_wake_21 (R, W, G, GReply) /* system/supervisor/timekeeper_thread.h:326 */
     0x1e: ntfn_tk (W, badge: 0x1000000) /* system/supervisor/timekeeper_thread.h:tk_attach */
     0x100: ram_open_app_pages (R, W) /* system/procmgr/server.rs (dynamic runtime model) */
@@ -1110,29 +1110,29 @@ caps {
   }
 
   vspace_open_rt {
-    0x00100000: priv_open_rt (R, W, cached, xn) /* system/supervisor/supervisor.c:2330 */
+    0x00100000: priv_open_rt (R, W, cached, xn) /* system/supervisor/supervisor.c:2338 */
     0x00201000: tk_page_open_rt (R, W, cached, xn) /* system/supervisor/timekeeper_thread.h:tk_attach */
-    0x08000000: phys_0xd6000000_0x800000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2723 */
-    0x08800000: phys_0xd6800000_0x800000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2724 */
-    0x09000000: phys_0xc5220000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09100000: ram_audio_shared_12 (R, W, cached, xn) /* system/supervisor/supervisor.c:2496 */
-    0x09120000: ram_camera_shared_14 (R, W, cached, xn) /* system/supervisor/supervisor.c:2515 */
-    0x09121000: ram_fp_shared_16 (R, cached, xn) /* system/supervisor/supervisor.c:2526 */
-    0x09140000: ram_sentinel_window_3 (R, W, cached, xn) /* system/supervisor/supervisor.c:2345 */
-    0x09148000: ram_sentinel_window_4 (R, cached, xn) /* system/supervisor/supervisor.c:2349 */
-    0x09170000: ram_procmgr_shared_20 (R, cached, xn) /* system/supervisor/supervisor.c:1639 */
-    0x09180000: ram_procmgr_shared_19 (R, W, cached, xn) /* system/supervisor/supervisor.c:1635 */
-    0x09190000: ram_net_window_5 (R, W, cached, xn) /* system/supervisor/supervisor.c:2365 */
-    0x091a0000: ram_bt_window_6 (R, W, cached, xn) /* system/supervisor/supervisor.c:2391 */
-    0x091b0000: ram_files_window_9 (R, W, cached, xn) /* system/supervisor/supervisor.c:2433 */
-    0x091c0000: ram_fp_shared_15 (R, W, cached, xn) /* system/supervisor/supervisor.c:2522 */
-    0x091d0000: ram_gpu_open_window_11 (R, W, cached, xn) /* system/supervisor/supervisor.c:2474 */
-    0x09500000: ram_usb_install_window_29 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2703 */
-    0x09804000: mmio_0x05e6b000_0x1000 (R, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2577 */
-    0x09b10000: ram_usb_status_28 (R, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2693 */
+    0x08000000: phys_0xd6000000_0x800000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2783 */
+    0x08800000: phys_0xd6800000_0x800000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2784 */
+    0x09000000: phys_0xc5220000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09100000: ram_audio_shared_12 (R, W, cached, xn) /* system/supervisor/supervisor.c:2504 */
+    0x09120000: ram_camera_shared_14 (R, W, cached, xn) /* system/supervisor/supervisor.c:2523 */
+    0x09121000: ram_fp_shared_16 (R, cached, xn) /* system/supervisor/supervisor.c:2534 */
+    0x09140000: ram_sentinel_window_3 (R, W, cached, xn) /* system/supervisor/supervisor.c:2353 */
+    0x09148000: ram_sentinel_window_4 (R, cached, xn) /* system/supervisor/supervisor.c:2357 */
+    0x09170000: ram_procmgr_shared_20 (R, cached, xn) /* system/supervisor/supervisor.c:1648 */
+    0x09180000: ram_procmgr_shared_19 (R, W, cached, xn) /* system/supervisor/supervisor.c:1644 */
+    0x09190000: ram_net_window_5 (R, W, cached, xn) /* system/supervisor/supervisor.c:2373 */
+    0x091a0000: ram_bt_window_6 (R, W, cached, xn) /* system/supervisor/supervisor.c:2399 */
+    0x091b0000: ram_files_window_9 (R, W, cached, xn) /* system/supervisor/supervisor.c:2441 */
+    0x091c0000: ram_fp_shared_15 (R, W, cached, xn) /* system/supervisor/supervisor.c:2530 */
+    0x091d0000: ram_gpu_open_window_11 (R, W, cached, xn) /* system/supervisor/supervisor.c:2482 */
+    0x09500000: ram_usb_install_window_29 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2763 */
+    0x09804000: mmio_0x05e6b000_0x1000 (R, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2637 */
+    0x09b10000: ram_usb_status_28 (R, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2753 */
     0x0b000000: phys_0xf0000000_0x200000 (R, cached, xn) /* system/supervisor/supervisor.c:camera_frames */
     0x0b200000: phys_0xf0200000_0x200000 (R, cached, xn) /* system/supervisor/supervisor.c:camera_frames */
-    0x10000000: phys_0xd0000000_0x6000000 (R, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2717 */
+    0x10000000: phys_0xd0000000_0x6000000 (R, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2777 */
   }
 
   tcb_open_rt {
@@ -1142,61 +1142,61 @@ caps {
   }
 
   cnode_camera {
-    0x6: ep_power (W, GReply, badge: 0x19) /* system/supervisor/supervisor.c:2511 */
-    0x8: phys_0xf0400000_0x200000 (R, W) /* targets/moto-g-play-2024/fogona_supervisor.h:2732 */
-    0x9: phys_0xf0600000_0x200000 (R, W) /* targets/moto-g-play-2024/fogona_supervisor.h:2732 */
-    0xa: phys_0xf0800000_0x200000 (R, W) /* targets/moto-g-play-2024/fogona_supervisor.h:2732 */
-    0xb: phys_0xf0a00000_0x200000 (R, W) /* targets/moto-g-play-2024/fogona_supervisor.h:2732 */
-    0xc: phys_0xf0c00000_0x200000 (R, W) /* targets/moto-g-play-2024/fogona_supervisor.h:2732 */
-    0xd: phys_0xf0e00000_0x200000 (R, W) /* targets/moto-g-play-2024/fogona_supervisor.h:2732 */
-    0xf: ep_life (W, GReply, badge: 0x29) /* system/supervisor/supervisor.c:2509 */
+    0x6: ep_power (W, GReply, badge: 0x19) /* system/supervisor/supervisor.c:2519 */
+    0x8: phys_0xf0400000_0x200000 (R, W) /* targets/moto-g-play-2024/fogona_supervisor.h:2792 */
+    0x9: phys_0xf0600000_0x200000 (R, W) /* targets/moto-g-play-2024/fogona_supervisor.h:2792 */
+    0xa: phys_0xf0800000_0x200000 (R, W) /* targets/moto-g-play-2024/fogona_supervisor.h:2792 */
+    0xb: phys_0xf0a00000_0x200000 (R, W) /* targets/moto-g-play-2024/fogona_supervisor.h:2792 */
+    0xc: phys_0xf0c00000_0x200000 (R, W) /* targets/moto-g-play-2024/fogona_supervisor.h:2792 */
+    0xd: phys_0xf0e00000_0x200000 (R, W) /* targets/moto-g-play-2024/fogona_supervisor.h:2792 */
+    0xf: ep_life (W, GReply, badge: 0x29) /* system/supervisor/supervisor.c:2517 */
     0x1d: ntfn_tk_camera (R) /* system/supervisor/timekeeper_thread.h:tk_attach */
     0x1e: ntfn_tk (W, badge: 0x2000000) /* system/supervisor/timekeeper_thread.h:tk_attach */
   }
 
   vspace_camera {
-    0x00100000: priv_camera (R, W, cached, xn) /* system/supervisor/supervisor.c:2509 */
+    0x00100000: priv_camera (R, W, cached, xn) /* system/supervisor/supervisor.c:2517 */
     0x00201000: tk_page_camera (R, W, cached, xn) /* system/supervisor/timekeeper_thread.h:tk_attach */
-    0x09000000: mmio_0x00541000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09001000: mmio_0x00d12000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09002000: mmio_0x00d14000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09003000: mmio_0x00d16000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09004000: mmio_0x00d17000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09005000: mmio_0x00d19000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09006000: mmio_0x00d24000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09007000: mmio_0x01409000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09008000: mmio_0x01451000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09009000: mmio_0x01452000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x0900a000: mmio_0x01456000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x0900b000: mmio_0x01458000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x0900c000: mmio_0x01459000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x0900d000: mmio_0x01417000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x0900e000: mmio_0x00d1a000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09010000: mmio_0x05c1b000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09012000: mmio_0x05c52000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09013000: mmio_0x05c53000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09014000: mmio_0x05c6e000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09015000: mmio_0x05c6f000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09016000: mmio_0x05c70000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09017000: mmio_0x05c71000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09018000: mmio_0x05c72000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09019000: mmio_0x05cb3000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x0901b000: mmio_0x00544000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x0901c000: mmio_0x00d13000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x0901d000: mmio_0x00d15000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x0901e000: mmio_0x00d1d000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x0901f000: mmio_0x00d1e000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09020000: mmio_0x05c56000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09021000: mmio_0x05c57000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09320000: ram_camera_shared_14 (R, W, cached, xn) /* system/supervisor/supervisor.c:2513 */
+    0x09000000: mmio_0x00541000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09001000: mmio_0x00d12000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09002000: mmio_0x00d14000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09003000: mmio_0x00d16000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09004000: mmio_0x00d17000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09005000: mmio_0x00d19000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09006000: mmio_0x00d24000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09007000: mmio_0x01409000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09008000: mmio_0x01451000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09009000: mmio_0x01452000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x0900a000: mmio_0x01456000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x0900b000: mmio_0x01458000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x0900c000: mmio_0x01459000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x0900d000: mmio_0x01417000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x0900e000: mmio_0x00d1a000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09010000: mmio_0x05c1b000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09012000: mmio_0x05c52000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09013000: mmio_0x05c53000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09014000: mmio_0x05c6e000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09015000: mmio_0x05c6f000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09016000: mmio_0x05c70000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09017000: mmio_0x05c71000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09018000: mmio_0x05c72000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09019000: mmio_0x05cb3000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x0901b000: mmio_0x00544000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x0901c000: mmio_0x00d13000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x0901d000: mmio_0x00d15000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x0901e000: mmio_0x00d1d000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x0901f000: mmio_0x00d1e000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09020000: mmio_0x05c56000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09021000: mmio_0x05c57000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09320000: ram_camera_shared_14 (R, W, cached, xn) /* system/supervisor/supervisor.c:2521 */
     0x0b000000: phys_0xf0000000_0x200000 (R, W, cached, xn) /* system/supervisor/supervisor.c:camera_frames */
     0x0b200000: phys_0xf0200000_0x200000 (R, W, cached, xn) /* system/supervisor/supervisor.c:camera_frames */
-    0x0b400000: phys_0xf0400000_0x200000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2732 */
-    0x0b600000: phys_0xf0600000_0x200000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2732 */
-    0x0b800000: phys_0xf0800000_0x200000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2732 */
-    0x0ba00000: phys_0xf0a00000_0x200000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2732 */
-    0x0bc00000: phys_0xf0c00000_0x200000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2732 */
-    0x0be00000: phys_0xf0e00000_0x200000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2732 */
+    0x0b400000: phys_0xf0400000_0x200000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2792 */
+    0x0b600000: phys_0xf0600000_0x200000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2792 */
+    0x0b800000: phys_0xf0800000_0x200000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2792 */
+    0x0ba00000: phys_0xf0a00000_0x200000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2792 */
+    0x0bc00000: phys_0xf0c00000_0x200000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2792 */
+    0x0be00000: phys_0xf0e00000_0x200000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2792 */
   }
 
   tcb_camera {
@@ -1205,15 +1205,15 @@ caps {
   }
 
   cnode_sentinel {
-    0x1: ep_sentinel (R) /* system/supervisor/supervisor.c:2337 */
-    0xf: ep_life (W, GReply, badge: 0x2a) /* system/supervisor/supervisor.c:2335 */
+    0x1: ep_sentinel (R) /* system/supervisor/supervisor.c:2345 */
+    0xf: ep_life (W, GReply, badge: 0x2a) /* system/supervisor/supervisor.c:2343 */
   }
 
   vspace_sentinel {
-    0x00100000: priv_sentinel (R, W, cached, xn) /* system/supervisor/supervisor.c:2335 */
-    0x09300000: ram_sentinel_window_3 (R, cached, xn) /* system/supervisor/supervisor.c:2346 */
-    0x09310000: ram_sentinel_window_4 (R, W, cached, xn) /* system/supervisor/supervisor.c:2348 */
-    0x09320000: phys_0xc5013000_0x1000 (R, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2648 */
+    0x00100000: priv_sentinel (R, W, cached, xn) /* system/supervisor/supervisor.c:2343 */
+    0x09300000: ram_sentinel_window_3 (R, cached, xn) /* system/supervisor/supervisor.c:2354 */
+    0x09310000: ram_sentinel_window_4 (R, W, cached, xn) /* system/supervisor/supervisor.c:2356 */
+    0x09320000: phys_0xc5013000_0x1000 (R, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2708 */
   }
 
   tcb_sentinel {
@@ -1222,32 +1222,32 @@ caps {
   }
 
   cnode_procmgr {
-    0x1: ep_procmgr (R) /* system/supervisor/supervisor.c:1630 */
-    0x3: cnode_procmgr (R, W, G, GReply) /* system/supervisor/supervisor.c:1607 */
-    0x4: vspace_procmgr (R, W, G, GReply) /* system/supervisor/supervisor.c:1608 */
-    0x5: asid_pool_init (R, W, G, GReply) /* system/supervisor/supervisor.c:1609 */
-    0x6: ut_kernel_memory_24 (R, W, G, GReply) /* system/supervisor/supervisor.c:1885 */
-    0x7: tcb_procmgr (R, W, G, GReply) /* system/supervisor/supervisor.c:1612 */
-    0x8: ep_fault_ep (W, GReply) /* system/supervisor/supervisor.c:1623 */
-    0x9: cnode_open_rt (R, W, G, GReply) /* system/supervisor/supervisor.c:1625 */
-    0xa: vspace_open_rt (R, W, G, GReply) /* system/supervisor/supervisor.c:1626 */
-    0xb: vspace_files (R, W, G, GReply) /* system/supervisor/supervisor.c:1628 */
-    0xf: ep_life (W, GReply, badge: 0x2b) /* system/supervisor/supervisor.c:2332 */
-    0x10: phys_0xe0000000_0x10000000 (R, W, G, GReply) /* targets/moto-g-play-2024/fogona_supervisor.h:2664 */
-    0x11: phys_0x80000000_0x20000000 (R, W, G, GReply) /* targets/moto-g-play-2024/fogona_supervisor.h:2665 */
-    0x12: phys_0xc8000000_0x8000000 (R, W, G, GReply) /* targets/moto-g-play-2024/fogona_supervisor.h:2666 */
-    0x13: phys_0xd8000000_0x8000000 (R, W, G, GReply) /* targets/moto-g-play-2024/fogona_supervisor.h:2667 */
-    0x14: phys_0x100000000_0x20000000 (R, W, G, GReply) /* targets/moto-g-play-2024/fogona_supervisor.h:2668 */
-    0x15: phys_0x120000000_0x20000000 (R, W, G, GReply) /* targets/moto-g-play-2024/fogona_supervisor.h:2669 */
+    0x1: ep_procmgr (R) /* system/supervisor/supervisor.c:1639 */
+    0x3: cnode_procmgr (R, W, G, GReply) /* system/supervisor/supervisor.c:1616 */
+    0x4: vspace_procmgr (R, W, G, GReply) /* system/supervisor/supervisor.c:1617 */
+    0x5: asid_pool_init (R, W, G, GReply) /* system/supervisor/supervisor.c:1618 */
+    0x6: ut_kernel_memory_24 (R, W, G, GReply) /* system/supervisor/supervisor.c:1894 */
+    0x7: tcb_procmgr (R, W, G, GReply) /* system/supervisor/supervisor.c:1621 */
+    0x8: ep_fault_ep (W, GReply) /* system/supervisor/supervisor.c:1632 */
+    0x9: cnode_open_rt (R, W, G, GReply) /* system/supervisor/supervisor.c:1634 */
+    0xa: vspace_open_rt (R, W, G, GReply) /* system/supervisor/supervisor.c:1635 */
+    0xb: vspace_files (R, W, G, GReply) /* system/supervisor/supervisor.c:1637 */
+    0xf: ep_life (W, GReply, badge: 0x2b) /* system/supervisor/supervisor.c:2340 */
+    0x10: phys_0xe0000000_0x10000000 (R, W, G, GReply) /* targets/moto-g-play-2024/fogona_supervisor.h:2724 */
+    0x11: phys_0x80000000_0x20000000 (R, W, G, GReply) /* targets/moto-g-play-2024/fogona_supervisor.h:2725 */
+    0x12: phys_0xc8000000_0x8000000 (R, W, G, GReply) /* targets/moto-g-play-2024/fogona_supervisor.h:2726 */
+    0x13: phys_0xd8000000_0x8000000 (R, W, G, GReply) /* targets/moto-g-play-2024/fogona_supervisor.h:2727 */
+    0x14: phys_0x100000000_0x20000000 (R, W, G, GReply) /* targets/moto-g-play-2024/fogona_supervisor.h:2728 */
+    0x15: phys_0x120000000_0x20000000 (R, W, G, GReply) /* targets/moto-g-play-2024/fogona_supervisor.h:2729 */
     0x100: cnode_open_app (R, W, G, GReply) /* system/procmgr/server.rs (dynamic runtime model) */
     0x101: vspace_open_app (R, W, G, GReply) /* system/procmgr/server.rs (dynamic runtime model) */
     0x102: tcb_open_app (R, W, G, GReply) /* system/procmgr/server.rs (dynamic runtime model) */
   }
 
   vspace_procmgr {
-    0x00100000: priv_procmgr (R, W, cached, xn) /* system/supervisor/supervisor.c:2332 */
-    0x09300000: ram_procmgr_shared_19 (R, W, cached, xn) /* system/supervisor/supervisor.c:1634 */
-    0x09310000: ram_procmgr_shared_20 (R, W, cached, xn) /* system/supervisor/supervisor.c:1638 */
+    0x00100000: priv_procmgr (R, W, cached, xn) /* system/supervisor/supervisor.c:2340 */
+    0x09300000: ram_procmgr_shared_19 (R, W, cached, xn) /* system/supervisor/supervisor.c:1643 */
+    0x09310000: ram_procmgr_shared_20 (R, W, cached, xn) /* system/supervisor/supervisor.c:1647 */
   }
 
   tcb_procmgr {
@@ -1256,68 +1256,68 @@ caps {
   }
 
   cnode_net {
-    0x1: ep_net (R) /* system/supervisor/supervisor.c:2358 */
-    0xf: ep_life (W, GReply, badge: 0x2c) /* system/supervisor/supervisor.c:2356 */
+    0x1: ep_net (R) /* system/supervisor/supervisor.c:2366 */
+    0xf: ep_life (W, GReply, badge: 0x2c) /* system/supervisor/supervisor.c:2364 */
   }
 
   vspace_net {
-    0x00100000: priv_net (R, W, cached, xn) /* system/supervisor/supervisor.c:2356 */
-    0x09300000: ram_net_window_5 (R, W, cached, xn) /* system/supervisor/supervisor.c:2364 */
-    0x09400000: phys_0xc4000000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09410000: phys_0xc4010000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09420000: phys_0xc4020000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09430000: phys_0xc4030000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09443000: phys_0xc4043000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09444000: phys_0xc4044000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09445000: phys_0xc4045000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09446000: phys_0xc4046000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09447000: phys_0xc4047000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09448000: phys_0xc4048000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09449000: phys_0xc4049000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x0944a000: phys_0xc404a000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x0944b000: phys_0xc404b000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x0944c000: phys_0xc404c000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x0944d000: phys_0xc404d000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x0944e000: phys_0xc404e000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x0944f000: phys_0xc404f000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09450000: phys_0xc4050000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09460000: phys_0xc4060000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09470000: phys_0xc4070000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09480000: phys_0xc4080000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09490000: phys_0xc4090000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x094a0000: phys_0xc40a0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x094b0000: phys_0xc40b0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x094c0000: phys_0xc40c0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x094d0000: phys_0xc40d0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x094e0000: phys_0xc40e0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x094f0000: phys_0xc40f0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09500000: phys_0xc4100000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09510000: phys_0xc4110000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09520000: phys_0xc4120000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09530000: phys_0xc4130000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09540000: phys_0xc4140000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09550000: phys_0xc4150000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09560000: phys_0xc4160000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09570000: phys_0xc4170000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09580000: phys_0xc4180000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09590000: phys_0xc4190000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x095a0000: phys_0xc41a0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x095b0000: phys_0xc41b0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x095c0000: phys_0xc41c0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x095d0000: phys_0xc41d0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x095e0000: phys_0xc41e0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x095f0000: phys_0xc41f0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09600000: phys_0xc4200000_0x200000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09800000: phys_0xc4400000_0x200000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09a00000: phys_0xc4600000_0x200000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09c00000: phys_0xc4800000_0x200000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09e00000: phys_0xc4a00000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09e10000: phys_0xc4a10000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09e20000: phys_0xc4a20000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09e30000: phys_0xc4a30000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09e40000: phys_0xc4a40000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09e41000: phys_0xc4a41000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
-    0x09e42000: phys_0xc4a42000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2615 */
+    0x00100000: priv_net (R, W, cached, xn) /* system/supervisor/supervisor.c:2364 */
+    0x09300000: ram_net_window_5 (R, W, cached, xn) /* system/supervisor/supervisor.c:2372 */
+    0x09400000: phys_0xc4000000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09410000: phys_0xc4010000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09420000: phys_0xc4020000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09430000: phys_0xc4030000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09443000: phys_0xc4043000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09444000: phys_0xc4044000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09445000: phys_0xc4045000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09446000: phys_0xc4046000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09447000: phys_0xc4047000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09448000: phys_0xc4048000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09449000: phys_0xc4049000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x0944a000: phys_0xc404a000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x0944b000: phys_0xc404b000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x0944c000: phys_0xc404c000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x0944d000: phys_0xc404d000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x0944e000: phys_0xc404e000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x0944f000: phys_0xc404f000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09450000: phys_0xc4050000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09460000: phys_0xc4060000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09470000: phys_0xc4070000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09480000: phys_0xc4080000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09490000: phys_0xc4090000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x094a0000: phys_0xc40a0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x094b0000: phys_0xc40b0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x094c0000: phys_0xc40c0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x094d0000: phys_0xc40d0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x094e0000: phys_0xc40e0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x094f0000: phys_0xc40f0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09500000: phys_0xc4100000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09510000: phys_0xc4110000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09520000: phys_0xc4120000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09530000: phys_0xc4130000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09540000: phys_0xc4140000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09550000: phys_0xc4150000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09560000: phys_0xc4160000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09570000: phys_0xc4170000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09580000: phys_0xc4180000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09590000: phys_0xc4190000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x095a0000: phys_0xc41a0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x095b0000: phys_0xc41b0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x095c0000: phys_0xc41c0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x095d0000: phys_0xc41d0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x095e0000: phys_0xc41e0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x095f0000: phys_0xc41f0000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09600000: phys_0xc4200000_0x200000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09800000: phys_0xc4400000_0x200000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09a00000: phys_0xc4600000_0x200000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09c00000: phys_0xc4800000_0x200000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09e00000: phys_0xc4a00000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09e10000: phys_0xc4a10000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09e20000: phys_0xc4a20000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09e30000: phys_0xc4a30000_0x10000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09e40000: phys_0xc4a40000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09e41000: phys_0xc4a41000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
+    0x09e42000: phys_0xc4a42000_0x1000 (R, W, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2675 */
   }
 
   tcb_net {
@@ -1326,16 +1326,16 @@ caps {
   }
 
   cnode_files {
-    0x1: ep_files (R) /* system/supervisor/supervisor.c:2419 */
-    0x2: ep_runtime (W, GReply, badge: 0x3) /* system/supervisor/supervisor.c:2420 */
-    0xc: tcb_files (R, W, G, GReply) /* system/supervisor/supervisor.c:2426 */
-    0xf: ep_life (W, GReply, badge: 0x2d) /* system/supervisor/supervisor.c:2417 */
+    0x1: ep_files (R) /* system/supervisor/supervisor.c:2427 */
+    0x2: ep_runtime (W, GReply, badge: 0x3) /* system/supervisor/supervisor.c:2428 */
+    0xc: tcb_files (R, W, G, GReply) /* system/supervisor/supervisor.c:2434 */
+    0xf: ep_life (W, GReply, badge: 0x2d) /* system/supervisor/supervisor.c:2425 */
   }
 
   vspace_files {
-    0x00100000: priv_files (R, W, cached, xn) /* system/supervisor/supervisor.c:2417 */
-    0x09300000: ram_files_window_9 (R, W, cached, xn) /* system/supervisor/supervisor.c:2432 */
-    0x09310000: ram_storage_files_window_30 (R, W, cached, xn) /* system/supervisor/supervisor.c:2070 */
+    0x00100000: priv_files (R, W, cached, xn) /* system/supervisor/supervisor.c:2425 */
+    0x09300000: ram_files_window_9 (R, W, cached, xn) /* system/supervisor/supervisor.c:2440 */
+    0x09310000: ram_storage_files_window_30 (R, W, cached, xn) /* system/supervisor/supervisor.c:2079 */
   }
 
   tcb_files {
@@ -1344,34 +1344,34 @@ caps {
   }
 
   cnode_fingerprint {
-    0x5: ep_storage (W, GReply, badge: 0x1e) /* system/supervisor/supervisor.c:2533 */
-    0x6: smc_root (R, W, G, GReply, badge: 0x72000201) /* targets/moto-g-play-2024/fogona_supervisor.h:2481 */
-    0x8: smc_root (R, W, G, GReply, badge: 0x72000202) /* targets/moto-g-play-2024/fogona_supervisor.h:2482 */
-    0xf: ep_life (W, GReply, badge: 0x2e) /* system/supervisor/supervisor.c:2518 */
-    0x10: smc_root (R, W, G, GReply, badge: 0x1) /* targets/moto-g-play-2024/fogona_supervisor.h:2469 */
-    0x11: smc_root (R, W, G, GReply, badge: 0x42000c1c) /* targets/moto-g-play-2024/fogona_supervisor.h:2470 */
-    0x12: smc_root (R, W, G, GReply, badge: 0x42000c1e) /* targets/moto-g-play-2024/fogona_supervisor.h:2471 */
-    0x13: smc_root (R, W, G, GReply, badge: 0x42000c1d) /* targets/moto-g-play-2024/fogona_supervisor.h:2472 */
-    0x14: smc_root (R, W, G, GReply, badge: 0x42002402) /* targets/moto-g-play-2024/fogona_supervisor.h:2473 */
-    0x15: smc_root (R, W, G, GReply, badge: 0x42002403) /* targets/moto-g-play-2024/fogona_supervisor.h:2474 */
-    0x16: smc_root (R, W, G, GReply, badge: 0x72000101) /* targets/moto-g-play-2024/fogona_supervisor.h:2475 */
-    0x17: smc_root (R, W, G, GReply, badge: 0x72000102) /* targets/moto-g-play-2024/fogona_supervisor.h:2476 */
-    0x18: smc_root (R, W, G, GReply, badge: 0x72000103) /* targets/moto-g-play-2024/fogona_supervisor.h:2477 */
-    0x19: smc_root (R, W, G, GReply, badge: 0x70000001) /* targets/moto-g-play-2024/fogona_supervisor.h:2478 */
-    0x1a: smc_root (R, W, G, GReply, badge: 0x70000006) /* targets/moto-g-play-2024/fogona_supervisor.h:2479 */
-    0x1b: smc_root (R, W, G, GReply, badge: 0x72000203) /* targets/moto-g-play-2024/fogona_supervisor.h:2480 */
+    0x5: ep_storage (W, GReply, badge: 0x1e) /* system/supervisor/supervisor.c:2541 */
+    0x6: smc_root (R, W, G, GReply, badge: 0x72000201) /* targets/moto-g-play-2024/fogona_supervisor.h:2541 */
+    0x8: smc_root (R, W, G, GReply, badge: 0x72000202) /* targets/moto-g-play-2024/fogona_supervisor.h:2542 */
+    0xf: ep_life (W, GReply, badge: 0x2e) /* system/supervisor/supervisor.c:2526 */
+    0x10: smc_root (R, W, G, GReply, badge: 0x1) /* targets/moto-g-play-2024/fogona_supervisor.h:2529 */
+    0x11: smc_root (R, W, G, GReply, badge: 0x42000c1c) /* targets/moto-g-play-2024/fogona_supervisor.h:2530 */
+    0x12: smc_root (R, W, G, GReply, badge: 0x42000c1e) /* targets/moto-g-play-2024/fogona_supervisor.h:2531 */
+    0x13: smc_root (R, W, G, GReply, badge: 0x42000c1d) /* targets/moto-g-play-2024/fogona_supervisor.h:2532 */
+    0x14: smc_root (R, W, G, GReply, badge: 0x42002402) /* targets/moto-g-play-2024/fogona_supervisor.h:2533 */
+    0x15: smc_root (R, W, G, GReply, badge: 0x42002403) /* targets/moto-g-play-2024/fogona_supervisor.h:2534 */
+    0x16: smc_root (R, W, G, GReply, badge: 0x72000101) /* targets/moto-g-play-2024/fogona_supervisor.h:2535 */
+    0x17: smc_root (R, W, G, GReply, badge: 0x72000102) /* targets/moto-g-play-2024/fogona_supervisor.h:2536 */
+    0x18: smc_root (R, W, G, GReply, badge: 0x72000103) /* targets/moto-g-play-2024/fogona_supervisor.h:2537 */
+    0x19: smc_root (R, W, G, GReply, badge: 0x70000001) /* targets/moto-g-play-2024/fogona_supervisor.h:2538 */
+    0x1a: smc_root (R, W, G, GReply, badge: 0x70000006) /* targets/moto-g-play-2024/fogona_supervisor.h:2539 */
+    0x1b: smc_root (R, W, G, GReply, badge: 0x72000203) /* targets/moto-g-play-2024/fogona_supervisor.h:2540 */
   }
 
   vspace_fingerprint {
-    0x00100000: priv_fingerprint (R, W, cached, xn) /* system/supervisor/supervisor.c:2518 */
-    0x09000000: mmio_0x00553000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09001000: mmio_0x00968000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09002000: mmio_0x0096c000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2524 */
-    0x09300000: ram_fp_shared_15 (R, W, cached, xn) /* system/supervisor/supervisor.c:2520 */
-    0x09310000: ram_fp_shared_17 (R, W, cached, xn) /* system/supervisor/supervisor.c:2537 */
-    0x09320000: ram_fp_shared_16 (R, W, cached, xn) /* system/supervisor/supervisor.c:2524 */
-    0x0a000000: phys_0xf2000000_0x400000 (R, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2862 */
-    0x0b000000: phys_0xf2400000_0x800000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2864 */
+    0x00100000: priv_fingerprint (R, W, cached, xn) /* system/supervisor/supervisor.c:2526 */
+    0x09000000: mmio_0x00553000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09001000: mmio_0x00968000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09002000: mmio_0x0096c000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2584 */
+    0x09300000: ram_fp_shared_15 (R, W, cached, xn) /* system/supervisor/supervisor.c:2528 */
+    0x09310000: ram_fp_shared_17 (R, W, cached, xn) /* system/supervisor/supervisor.c:2545 */
+    0x09320000: ram_fp_shared_16 (R, W, cached, xn) /* system/supervisor/supervisor.c:2532 */
+    0x0a000000: phys_0xf2000000_0x400000 (R, cached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2922 */
+    0x0b000000: phys_0xf2400000_0x800000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2924 */
   }
 
   tcb_fingerprint {
@@ -1380,25 +1380,25 @@ caps {
   }
 
   cnode_gpu {
-    0x1: ep_gpu (R) /* system/supervisor/supervisor.c:2440 */
-    0xf: ep_life (W, GReply, badge: 0x2f) /* system/supervisor/supervisor.c:2438 */
+    0x1: ep_gpu (R) /* system/supervisor/supervisor.c:2448 */
+    0xf: ep_life (W, GReply, badge: 0x2f) /* system/supervisor/supervisor.c:2446 */
   }
 
   vspace_gpu {
-    0x00100000: priv_gpu (R, W, cached, xn) /* system/supervisor/supervisor.c:2438 */
-    0x09300000: ram_gpu_open_window_11 (R, W, cached, xn) /* system/supervisor/supervisor.c:2473 */
-    0x0a000000: mmio_0x05900000_0x10000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2546 */
-    0x0a010000: mmio_0x05910000_0x10000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2546 */
-    0x0a020000: mmio_0x05920000_0x10000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2546 */
-    0x0a030000: mmio_0x05930000_0x10000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2546 */
-    0x0a07e000: mmio_0x0597e000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2546 */
-    0x0a08e000: mmio_0x0598e000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2546 */
-    0x0a0a8000: mmio_0x059a8000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2546 */
-    0x10000000: phys_0xf1000000_0x3f000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2833 */
-    0x1003f000: phys_0xf103f000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2833 */
-    0x10040000: phys_0xf1040000_0x1c0000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2844 */
-    0x10200000: phys_0xf1200000_0xe00000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2846 */
-    0x11c00000: phys_0xf2c00000_0x1400000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2880 */
+    0x00100000: priv_gpu (R, W, cached, xn) /* system/supervisor/supervisor.c:2446 */
+    0x09300000: ram_gpu_open_window_11 (R, W, cached, xn) /* system/supervisor/supervisor.c:2481 */
+    0x0a000000: mmio_0x05900000_0x10000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2606 */
+    0x0a010000: mmio_0x05910000_0x10000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2606 */
+    0x0a020000: mmio_0x05920000_0x10000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2606 */
+    0x0a030000: mmio_0x05930000_0x10000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2606 */
+    0x0a07e000: mmio_0x0597e000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2606 */
+    0x0a08e000: mmio_0x0598e000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2606 */
+    0x0a0a8000: mmio_0x059a8000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2606 */
+    0x10000000: phys_0xf1000000_0x3f000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2893 */
+    0x1003f000: phys_0xf103f000_0x1000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2893 */
+    0x10040000: phys_0xf1040000_0x1c0000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2904 */
+    0x10200000: phys_0xf1200000_0xe00000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2906 */
+    0x11c00000: phys_0xf2c00000_0x1400000 (R, W, uncached, xn) /* targets/moto-g-play-2024/fogona_supervisor.h:2940 */
   }
 
   tcb_gpu {

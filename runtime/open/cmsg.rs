@@ -111,4 +111,16 @@ mod tests {
         short[..8].copy_from_slice(&8u64.to_le_bytes());
         assert_eq!(decode_rights(8, &short), Err(EINVAL));
     }
+
+    #[test]
+    fn unpadded_exact_capacity_still_decodes() {
+        for word in [4usize, 8usize] {
+            for cap in 0..=64usize {
+                let fds: Vec<i32> = (0..max_fds(word, cap) as i32).collect();
+                let encoded = encode_rights(word, &fds);
+                let len = encoded.len().min(cap);
+                assert_eq!(decode_rights(word, &encoded[..len]), Ok(fds));
+            }
+        }
+    }
 }
